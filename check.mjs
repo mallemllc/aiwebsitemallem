@@ -1,0 +1,132 @@
+import {readFileSync,existsSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import './check-demos.mjs'
+import './check-csv.mjs'
+import {contact} from './source/content.mjs'
+import {services} from './source/services.mjs'
+import {industries} from './source/industries.mjs'
+const root=new URL('dist/',import.meta.url)
+const read=url=>readFileSync(url,'utf8')
+const keys=list=>list.map(o=>o.key)
+for(const group of [industries,services]) assert.deepEqual(keys(group.en),keys(group.es))
+assert.equal(new Set([...keys(industries.en),...keys(services.en)]).size,10)
+const seen=new Set()
+function validate(file,lang,item){
+ const html=read(file)
+ const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
+ assert.equal(ids.length,new Set(ids).size,'Duplicate ID in '+file)
+ for(const [,ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
+   if(/^(https:|mailto:)/.test(ref)) continue
+   const target=new URL(ref,file)
+   assert.ok(existsSync(target),'Missing file '+target)
+   if(target.hash) assert.ok(read(target).includes(' id="'+target.hash.slice(1)+'"'),'Broken anchor '+target)
+ }
+ const canonical=contact.site+file.href.slice(root.href.length).replace(/index.html$/,'')
+ assert.ok(html.includes('rel="canonical" href="'+canonical+'"'))
+ assert.ok(!seen.has(canonical))
+ seen.add(canonical)
+ assert.equal(html.match(/<h1>/g)?.length,1)
+ assert.match(html,/<title>[^<]+<\/title>/)
+ assert.ok(html.includes('<html lang="'+lang+'"'))
+ assert.ok(html.includes('mailto:'+contact.mail))
+ assert.doesNotMatch(html,/Lorem ipsum|undefined|YOUR_SERVICE_ID|\[object Object\]/)
+ assert.ok(html.includes('#solutions">') && html.includes('#services">'))
+ const solution=item?.kind==='industry'
+ assert.ok(html.includes('demos/index.html'))
+ const topics=solution?[item,...services[lang]]:services[lang]
+ assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
+ const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+ if(item?.kind==='gallery'){
+   assert.equal(schema['@type'],'CollectionPage')
+   assert.equal(schema.mainEntity.itemListElement.length,7)
+   assert.equal(html.match(/index.html#demo"/g)?.length,7)
+ }else if(item){
+   assert.equal(schema.url,canonical)
+   assert.ok(html.includes('value="'+item.key+'" data-prompt="'+item.prompt+'" selected>'))
+   const other=lang==='en'?'es':'en'
+   const alt=(solution?industries:services)[other].find(o=>o.key===item.key)
+   assert.ok(html.includes(alt.slug+'/index.html'))
+   assert.equal(item.steps.length,item.key==='federal'?5:item.key==='life'?4:3)
+   for(const [heading] of item.steps) assert.ok(html.includes(heading))
+   if(solution){
+     assert.ok(ids.includes('demo'))
+     assert.ok(html.includes('data-kind="'+item.key+'"'))
+     assert.ok(html.includes('demo-core.js')&&html.includes(item.key==='life'?'governance.js':'demo-ui.js'))
+     if(item.key==='life'){
+       assert.ok(html.includes('governance.css'))
+       for(const asset of ['gov-upload','gov-file','csv-review.js','life-sciences-sample.csv'])assert.ok(html.includes(asset),asset)
+       for(const term of ['Informatica IDMC','CDGC','MCC','STUDY_SITES','SITE_ID','PRODUCT_MASTER','STUDY_REGISTRY','gov-owner']) assert.ok(html.includes(term),term)
+       assert.doesNotMatch(html,/Forecast inventory|Run forecast|Prever el inventario/)
+       assert.ok(html.includes(item.focus))
+     }
+     assert.equal(html.match(/<option value="[012]"/g)?.length,3)
+     assert.equal(schema.citation,item.url)
+     assert.equal(schema['@type'],'WebPage')
+     if(item.key==='federal'){
+       assert.equal(item.sector,'Federal')
+       assert.equal(item.org,undefined)
+       assert.ok(!('citation' in schema))
+       assert.ok(html.includes(lang==='es'?'Experiencia en el sector federal':'Federal experience'))
+       for(const term of ['BMC','TSSA','NSH','RPM','SELinux','Linux','DevOps'])assert.ok(html.includes(term))
+       assert.ok(html.includes(item.approach)&&html.includes(item.scope))
+       assert.doesNotMatch(html,/Sort service requests|Clasificar solicitudes|Suggest a team|lab-team/)
+       assert.doesNotMatch(html,/<a [^>]*href="https?:/)
+     } else assert.ok(html.includes('href="'+item.url+'"'))
+     assert.ok(html.includes(item.pilot) && html.includes(item.measure))
+     assert.ok(html.includes(services[lang].find(o=>o.key===item.service).slug+'/index.html'))
+   } else {
+     assert.equal(schema['@type'],'Service')
+     assert.equal(schema.provider.email,contact.mail)
+     assert.equal(html.match(/<dt>/g)?.length,3)
+     for(const related of industries[lang].filter(o=>o.service===item.key)) assert.ok(html.includes(related.slug+'/index.html'))
+   }
+ } else {
+   assert.equal(schema.hasOfferCatalog.itemListElement.length,3)
+   for(const key of ['example','services','solutions','approach']) assert.ok(ids.includes(key))
+   for(const name of ['data-approve','data-hold','data-reset','data-result']) assert.ok(html.includes(name))
+   assert.equal(html.match(/role="tab"/g)?.length,7)
+   assert.equal(html.match(/data-case=/g)?.length,7)
+   assert.equal(new Set(industries[lang].filter(o=>o.url).map(o=>o.url)).size,6)
+   assert.ok(html.includes(lang==='en'?'federal project experience':'experiencia en el sector federal'))
+   for(const o of industries[lang]){
+     assert.ok(ids.includes('tab-'+o.key) && ids.includes('panel-'+o.key))
+     if(o.url) assert.ok(html.includes('href="'+o.url+'"'))
+     assert.ok(html.includes(o.measure))
+     assert.ok(html.includes('data-label="'+o.label+'"'))
+   }
+ }
+ return html
+}
+for(const lang of ['en','es']){
+ const es=lang==='es',path=es?'es/':''
+ validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
+ const index=validate(new URL(path+'index.html',root),lang)
+ for(const item of [...services[lang],...industries[lang]]){
+   const solution=item.kind==='industry'
+   const dir=solution?(es?'soluciones/':'solutions/'):(es?'servicios/':'services/')
+   const file=new URL(path+dir+item.slug+'/index.html',root)
+   validate(file,lang,item)
+   assert.ok(index.includes(dir+item.slug+'/index.html'))
+   if(!solution){
+     for(const slug of [item.slug,item.previous]){
+       const alias=new URL(path+(es?'soluciones/':'solutions/')+slug+'/index.html',root)
+       const html=read(alias)
+       assert.ok(html.includes('content="noindex"'))
+       assert.equal(new URL(html.match(/<a href="([^"]+)"/)[1],alias).href,file.href)
+     }
+   }
+ }
+ console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
+}
+const sitemap=read(new URL('sitemap.xml',root))
+assert.equal(seen.size,24)
+assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
+for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
+assert.ok(read(new URL('robots.txt',root)).includes(contact.site))
+
+const redirects=read(new URL('_redirects',root))
+for(const oldPath of ['/home','/home/']) assert.ok(redirects.split('\n').includes(oldPath+' / 301'))
+assert.ok(read(new URL('_headers',root)).includes('filename="life-sciences-sample.csv"'))
+assert.ok(read(new URL('404.html',root)).includes('href="/demos/"'))
+assert.ok(!existsSync(new URL('breakpoints.html',root)))
+console.log('Checked legacy homepage redirects, download headers and error page.')
