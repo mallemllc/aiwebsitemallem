@@ -1,3 +1,5 @@
+import {rollout} from './tssa.mjs'
+import {tssaPage} from './tssa-page.mjs'
 import {invoiceHtml,demoLabel} from './invoice.mjs'
 import {security,sources} from './selinux.mjs'
 
@@ -10,18 +12,22 @@ export function blogPages(lang){
  const c=labels[lang], a=security[lang]
  return [
   {kind:'blog',label:c.title,key:'blog',description:c.about,slug:''},
-  {kind:'security',label:a.title,key:'security',description:a.deck,slug:a.slug,date:posted}
+  {kind:'security',label:a.title,key:'security',description:a.deck,slug:a.slug,date:posted},
+  {kind:'tssa',label:rollout[lang].title,key:'tssa',description:rollout[lang].deck,slug:rollout[lang].slug,date:posted}
  ]
 }
 export function blogHtml({lang,page,linkTo,picture,server,automation}){
- const c=labels[lang], a=security[lang], [index,first]=blogPages(lang), es=lang==='es'
+ const c=labels[lang], a=security[lang], [index,first,bmc]=blogPages(lang), es=lang==='es'
  const category=o=>`<p class="article-category">${o.topic} <span>/</span> ${o.category}</p>`
  const byline=o=>`<p class="article-info"><span>${c.author}</span><time datetime="${posted}">${c.date}</time><span>${o.time}</span></p>`
+ const feature=(item,copy,media,anchor,jump)=>`<article>${picture(media)}<div>${category(copy)}<h2><a href="${linkTo(item)}">${copy.title}</a></h2>
+  <p>${copy.deck}</p>${byline(copy)}<a class="btn" href="${linkTo(item)}">${c.read}</a>
+  <a class="inv-jump inv-index" href="${linkTo(item)}#${anchor}">${jump} ↓</a></div></article>`
  if(page.kind==='blog')return `<section class="shell blog-home">
   <h1>${c.title}</h1>
-  <article>${picture(server)}<div>${category(a)}<h2><a href="${linkTo(first)}">${a.title}</a></h2>
-  <p>${a.deck}</p>${byline(a)}<a class="btn" href="${linkTo(first)}">${c.read}</a>
-  <a class="inv-jump inv-index" href="${linkTo(first)}#invoice-demo">${demoLabel(lang)} ↓</a></div></article></section>`
+  ${feature(bmc,rollout[lang],server,'rollout-demo',rollout[lang].jump)}
+  ${feature(first,a,{photo:'data-stack.webp'},'invoice-demo',demoLabel(lang))}</section>`
+ if(page.kind==='tssa')return tssaPage({lang,index,linkTo,category,byline,automation,all:c.all})
  const paras=items=>items.map(p=>`<p>${p}</p>`).join('')
   const heading=i=>`<h2 id="section-${i}">${a.sections[i]}</h2>`
   return `<article class="post">
