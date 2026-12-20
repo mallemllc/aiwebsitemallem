@@ -69,7 +69,7 @@
     }).join('');
     return xml+`<worksheet xmlns="${ns}"><dimension ref="${range}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${data}</sheetData>${filter?`<autoFilter ref="${range}"/>`:''}</worksheet>`;
   }
-  function workbook(records,lang){
+  function workbook(records,lang,guideRows){
     const es=lang==='es',i=es?1:0;
     const sheets=[
       {name:es?'Diccionario de datos':'Data Dictionary',widths:[26,28,50,22,48,23],filter:true,rows:[
@@ -78,7 +78,7 @@
       {name:es?'Perfil de columnas':'Column Profile',widths:[28,15,19,17,19,21],percent:5,filter:true,rows:[
         es?['Columna original','Filas','Con valor','En blanco','Valores distintos','Completitud']:['Source column','Rows','Populated','Blank','Distinct values','Completeness'],
         ...records.map(r=>[r.field,r.total,r.filled,r.total-r.filled,r.distinct,r.total?r.filled/r.total:null])]},
-      {name:es?'Guía':'Guide',widths:[28,84],rows:es?[
+      {name:es?'Guía':'Guide',widths:[28,84],rows:guideRows??(es?[
         ['Mallem LLC','Cómo usar este diccionario de datos'],
         ['Sugerencias','Un modelo local compara los nombres de las columnas con ejemplos etiquetados. Las definiciones y reglas son propuestas editables.'],
         ['Revisión','Una marca de revisión refleja la elección del usuario. Confirme significados, claves, unidades y reglas con el responsable de los datos.'],
@@ -94,7 +94,7 @@
         ['Profile','Counts cover data rows only. Leading and trailing spaces are ignored. Distinct counts exclude blanks and are case sensitive.'],
         ['Completeness','Populated rows divided by data rows. Blank for a header-only file. A populated value may still be incorrect.'],
         ['Privacy','This workbook contains column names, edits and aggregate counts. Review these before sharing.']
-      ]}
+      ])}
     ];
     const files={};
     const entries=[['styles','styles.xml'],...sheets.map((_,j)=>['worksheet','worksheets/sheet'+(j+1)+'.xml'])];

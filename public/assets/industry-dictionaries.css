@@ -1,0 +1,106 @@
+/* Free Tools directory and dictionary pages */
+.dd-feature{margin-bottom:24px;padding:clamp(22px,3vw,44px);background:radial-gradient(ellipse at 98% 0%,#5145a4,transparent 62%),#191b42;border-radius:21px;box-shadow:0 14px 38px #1915610b;color:white;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:7%;align-items:center}
+.dd-feature h2{font-size:clamp(1.8rem,2.75vw,2.6rem);margin:12px 0 15px}
+.dd-feature p{color:#e1e4fa}
+.dd-feature .eyebrow{color:#d3ceff}
+.dd-feature .btn{margin-top:23px}
+.dd-feature-list{display:grid;gap:10px}
+.dd-feature-list a{display:flex;align-items:center;gap:14px;background:#ffffff0e;border:1px solid #ffffff3b;border-radius:12px;padding:15px 18px;font-size:1rem;line-height:1.4;font-weight:620}
+.dd-feature-list a:hover{background:#ffffff1f}
+.dd-feature-list small{display:block;color:#d6d6f9;font-weight:460;margin-bottom:3px}
+.dd-feature-list .icon{color:#acffe1}
+.dd-feature-list a span:last-child{margin-left:auto}
+.dd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dd-card{background:white;padding:25px 23px;border:1px solid var(--border);border-radius:18px;display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:16px;box-shadow:0 8px 26px #19156106}
+.dd-card:hover{border-color:#9486e7;box-shadow:0 8px 26px #19156110}
+.dd-card h2{font-size:clamp(1.28rem,2vw,1.62rem);margin:6px 0 9px;line-height:1.18}
+.dd-card p:last-child{font-size:.96rem}
+.dd-card span{font-size:1.35rem;color:var(--blue)}
+.dd-icon{background:#f1eeff;color:var(--blue);padding:11px;border-radius:12px}
+.dd-links,.dd-bar,.dd-buttons,.dd-context,.dd-trail,.dd-head,.dd-switch{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dd-bar,.dd-links,.dd-head{justify-content:space-between}
+.dd-links{margin-top:25px;gap:18px;align-items:baseline}
+.dd-links p{max-width:67ch}
+.dd-links a{line-height:1.6}
+.dd-entry>.shell>.dd-bar{margin-bottom:22px}
+.dd-trail .ft-back{margin:0}
+.dd-trail span{color:#a29bbd}
+.dd-picker{position:relative}
+.dd-picker summary{font-weight:580;font-size:.93rem;color:var(--blue);padding-block:5px}
+.dd-picker>div{position:absolute;top:100%;right:0;background:white;padding:9px;border-radius:13px;box-shadow:0 8px 32px #19156125;border:1px solid var(--border);width:min(410px,87vw);max-height:55vh;overflow:auto;z-index:3}
+.dd-picker a{display:block;padding:9px 12px;font-size:.93rem;border-radius:7px}
+.dd-picker a:hover,.dd-picker a[aria-current]{color:var(--blue);background:#f2efff}
+.dd-context{margin:0 0 19px}
+.dd-switch{gap:4px;background:#eeedfb;padding:4px;border-radius:11px}
+.dd-switch a,.dd-switch button{font-size:.92rem;font-weight:590;border-radius:8px;line-height:1.35;text-align:center;padding:9px 15px}
+.dd-switch a:hover,.dd-switch button:hover{background:#e3defc}
+.dd-switch a[aria-current],.dd-switch button[aria-pressed=true]{background:var(--blue);color:#fff}
+#dd-sheet{background:white;border:1px solid var(--border);border-radius:20px;padding:clamp(20px,2.8vw,36px);box-shadow:0 12px 30px #19156108}
+#dd-sheet:not(.dd-ready) .dd-js{display:none}
+.dd-head{gap:20px}
+.dd-head>div:first-child{flex:1 1 460px;max-width:69ch}
+.dd-head h1{font-size:clamp(1.85rem,3.42vw,2.95rem);margin-bottom:12px}
+.dd-meta{font-size:.86rem;color:#574f82;font-weight:530;margin-top:11px}
+.dd-buttons{gap:10px}
+.dd-buttons .btn{font-size:.95rem;padding-inline:16px}
+#dd-notice:not(:empty){font-size:.91rem;margin-top:8px}
+#dd-panel{background:radial-gradient(ellipse at 100% 0%,#433489,transparent 63%),#191b42;color:white;border-radius:15px;margin:25px 0;padding:24px 26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 30px;align-items:center;overflow-wrap:anywhere}
+#dd-panel h2{font-size:clamp(1.18rem,1.8vw,1.38rem);letter-spacing:-.025em;line-height:1.3;margin:8px 0}
+#dd-panel p{color:#e1e3fa;font-size:.95rem}
+#dd-panel .eyebrow{color:#d1c8ff;font-size:.76rem}
+#dd-panel code{text-transform:none;letter-spacing:.01em;font-size:.875rem}
+#dd-panel #dd-outcome{margin-top:10px;color:#ffd49e;font-weight:610}
+#dd-panel[data-pass=true] #dd-outcome{color:#92f5cf}
+.dd-safety{border:1px solid #deddf4;background:#f7f7fe;border-radius:12px;margin:-8px 0 22px;padding:14px 17px;font-size:.94rem}
+.dd-safety summary{color:#4836c5;font-weight:590}
+.dd-safety p,.dd-safety a{margin-top:10px}
+.dd-safety dl{display:grid;grid-template-columns:1fr 1fr;margin:11px 0 14px;gap:8px 16px}
+.dd-safety dl div{border-top:1px solid #e0dff5;padding-top:6px}
+.dd-safety code,#dd-fields code{font-family:ui-monospace,Consolas,monospace;color:#4a38ac;display:block;font-weight:490;font-size:.875rem;overflow-wrap:anywhere;margin-top:4px}
+.dd-safety dd{margin:0;color:#363d58}
+#dd-find{background:white;border-color:#c9ccdf;width:min(100%,245px);height:44px}
+#dd-sheet table{border-spacing:0;width:100%;font-size:.93rem;line-height:1.5;text-align:left;margin-top:14px}
+#dd-sheet :is(th,td){padding:14px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+#dd-sheet th{font-weight:620}
+#dd-sheet td{color:#39425e}
+#dd-sheet thead th{color:#505977;background:#f7f8fd;font-size:.855rem}
+#dd-fields table{table-layout:fixed;overflow-wrap:anywhere}
+#dd-fields th:first-child{width:23%}
+#dd-fields th:nth-child(2){width:14%}
+#dd-rows{overflow-x:auto;white-space:nowrap}
+#dd-rows td{font-variant-numeric:tabular-nums}
+#dd-sheet .dd-mark{background:#fff6e8}
+#dd-sheet[data-corrected=true] .dd-mark{background:#edf9f4}
+#dd-value{font-weight:650}
+#dd-footnote,#dd-none{font-size:.91rem;margin-top:16px}
+@media(max-width:940px){
+ .dd-feature,.dd-grid{grid-template-columns:minmax(0,1fr);gap:20px}
+ #dd-panel{grid-template-columns:minmax(0,1fr);padding:20px}
+ #dd-fix{justify-self:start}
+}
+@media(max-width:790px){
+ .dd-entry>.shell>.dd-bar{align-items:flex-start;flex-direction:column;gap:9px}
+ .dd-trail{gap:7px}
+ .dd-picker>div{left:0;right:auto}
+ .dd-safety dl{grid-template-columns:minmax(0,1fr)}
+ #dd-fields :is(table,tbody,tr,th,td){display:block;width:100%!important}
+ #dd-fields thead{display:none}
+ #dd-fields tr{padding:16px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--border)}
+ #dd-fields :is(td,th){border:0;padding:0}
+ #dd-fields td:nth-child(2){max-width:92px;text-align:right;color:#494479;font-size:.845rem}
+ #dd-fields td:nth-child(n+3){grid-column:1/-1}
+ #dd-fields td:last-child:before{content:attr(data-label) " · ";color:#4934bd;font-weight:590}
+ #dd-find{width:100%}
+ .dd-switch{width:100%;flex-wrap:nowrap;align-items:stretch}
+ .dd-switch button,.dd-switch a{display:flex;align-items:center;justify-content:center;flex:1;font-size:.885rem;padding:9px 6px}
+ .dd-context{gap:8px}
+}
+@media(max-width:540px){
+ .dd-card{padding:18px;gap:11px;grid-template-columns:1fr auto}
+ .dd-icon{display:none}
+ .dd-entry #dd-sheet{padding:19px 13px}
+ .dd-head .dd-js,.dd-buttons button{width:100%}
+ .dd-feature-list a{padding:12px;font-size:.93rem}
+ .dd-safety{padding:12px}
+ .dd-context .dd-switch a{overflow-wrap:anywhere}
+}
