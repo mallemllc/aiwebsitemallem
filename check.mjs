@@ -55,12 +55,17 @@ function validate(file,lang,item){
    assert.equal(schema['@type'],['tools','dictionaryIndex'].includes(item.kind)?'CollectionPage':'WebApplication')
    if(item.kind==='dictionary'){
      assert.equal(schema.offers.price,0)
-     for(const id of ['ft-file','ft-choose','ft-sample','ft-results','ft-save','ft-reset','ft-row'])assert.ok(ids.includes(id))
+     const catalog=JSON.parse(html.match(/id="ft-catalog">(.+?)<\/script>/)[1])
+     assert.equal(new Set(catalog.map(d=>d.industryId)).size,7)
+     assert.equal(catalog.length,8)
+     for(const d of catalog)assert.ok(existsSync(new URL(d.href,file)))
+     for(const id of ['ft-catalog','ft-industry','ft-topic','ft-coverage','ft-file','ft-choose','ft-sample','ft-results','ft-save','ft-reset','ft-row'])assert.ok(ids.includes(id))
      for(const asset of ['dictionary-model.js','dictionary-xlsx.js','dictionary.js','csv-review.js'])assert.ok(html.includes(asset+'?v='))
    }else if(item.kind==='dictionaryEntry'){
      assert.equal(schema.offers.price,0)
      for(const id of ['dd-dataset','dd-xlsx','dd-csv','dd-sample','dd-find','dd-fix','dd-value'])assert.ok(ids.includes(id))
      assert.ok(html.includes('industry-dictionaries.js?v='))
+     assert.ok(html.includes('?dictionary='+item.sample.id+'"'))
      assert.deepEqual(JSON.parse(html.match(/id="dd-dataset">(.+?)<\/script>/)[1]),item.sample)
      assert.ok(html.includes('href="'+contact.site+(lang==='es'?'':'es/')+alternateToolPath(lang,item.key)+'"'))
      if(item.sample.id==='drug-safety')assert.ok(html.includes('ICH E2B(R3)')&&html.includes('HOSPITALIZATION'))
