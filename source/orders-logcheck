@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = "--version" ]; then
+    echo 'orders-logcheck 1.0.0'
+    exit 0
+fi
+usage=$(LC_ALL=C df --output=pcent /var/log) || exit 2
+set -- $usage
+[ "$#" -eq 2 ] || exit 2
+used=${2%\%}
+case "$used" in
+    ''|*[!0-9]*) exit 2 ;;
+esac
+printf '/var/log filesystem: %s%% used\n' "$used"
+[ "$used" -lt 90 ] || exit 1

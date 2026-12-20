@@ -1,3 +1,5 @@
+import {rpmStory} from './rpm.mjs'
+import {rpmPage} from './rpm-page.mjs'
 import {rollout} from './tssa.mjs'
 import {tssaPage} from './tssa-page.mjs'
 import {invoiceHtml,demoLabel} from './invoice.mjs'
@@ -13,11 +15,12 @@ export function blogPages(lang){
  return [
   {kind:'blog',label:c.title,key:'blog',description:c.about,slug:''},
   {kind:'security',label:a.title,key:'security',description:a.deck,slug:a.slug,date:posted},
-  {kind:'tssa',label:rollout[lang].title,key:'tssa',description:rollout[lang].deck,slug:rollout[lang].slug,date:posted}
+  {kind:'tssa',label:rollout[lang].title,key:'tssa',description:rollout[lang].deck,slug:rollout[lang].slug,date:posted},
+  {kind:'rpm',label:rpmStory[lang].title,key:'rpm',description:rpmStory[lang].deck,slug:rpmStory[lang].slug,date:posted}
  ]
 }
-export function blogHtml({lang,page,linkTo,picture,server,automation}){
- const c=labels[lang], a=security[lang], [index,first,bmc]=blogPages(lang), es=lang==='es'
+export function blogHtml({lang,page,linkTo,assets,picture,server,automation}){
+ const c=labels[lang], a=security[lang], [index,first,bmc,rpm]=blogPages(lang), es=lang==='es'
  const category=o=>`<p class="article-category">${o.topic} <span>/</span> ${o.category}</p>`
  const byline=o=>`<p class="article-info"><span>${c.author}</span><time datetime="${posted}">${c.date}</time><span>${o.time}</span></p>`
  const feature=(item,copy,media,anchor,jump)=>`<article>${picture(media)}<div>${category(copy)}<h2><a href="${linkTo(item)}">${copy.title}</a></h2>
@@ -25,8 +28,10 @@ export function blogHtml({lang,page,linkTo,picture,server,automation}){
   <a class="inv-jump inv-index" href="${linkTo(item)}#${anchor}">${jump} ↓</a></div></article>`
  if(page.kind==='blog')return `<section class="shell blog-home">
   <h1>${c.title}</h1>
+  ${feature(rpm,rpmStory[lang],{photo:'rpm-package.svg'},'rpm-demo',rpmStory[lang].jump)}
   ${feature(bmc,rollout[lang],server,'rollout-demo',rollout[lang].jump)}
   ${feature(first,a,{photo:'data-stack.webp'},'invoice-demo',demoLabel(lang))}</section>`
+ if(page.kind==='rpm')return rpmPage({lang,index,linkTo,category,byline,automation,all:c.all,bmc,assets})
  if(page.kind==='tssa')return tssaPage({lang,index,linkTo,category,byline,automation,all:c.all})
  const paras=items=>items.map(p=>`<p>${p}</p>`).join('')
   const heading=i=>`<h2 id="section-${i}">${a.sections[i]}</h2>`
