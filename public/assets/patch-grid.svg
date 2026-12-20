@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" fill="none">
+ <defs>
+  <linearGradient id="sky" x2=".94" y2="1"><stop stop-color="#141c45"/><stop offset=".53" stop-color="#272367"/><stop offset="1" stop-color="#22488c"/></linearGradient>
+  <linearGradient id="metal" x2=".3" y2="1"><stop stop-color="#7582e7"/><stop offset="1" stop-color="#434c9b"/></linearGradient>
+  <pattern id="lines" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" stroke="#8292f4" stroke-opacity=".17" stroke-width="2"/></pattern>
+  <g id="server">
+   <rect x="-68" y="-51" rx="17" width="136" height="110" fill="#071434" opacity=".52"/>
+   <rect x="-68" y="-55" rx="17" width="136" height="103" fill="url(#metal)" stroke="#9fb5ff" stroke-width="2"/>
+   <rect x="-54" y="-39" width="108" height="28" rx="6" fill="#19275a"/>
+   <rect x="-54" y="-1" width="108" height="28" rx="6" fill="#19275a"/>
+   <path d="M-39-25h42M-39 13h42" stroke="#8aa8ed" stroke-width="6" stroke-linecap="round"/>
+   <circle cx="35" cy="-25" r="5" fill="#80f8ec"/><circle cx="35" cy="13" r="5" fill="#80f8ec"/>
+  </g>
+  <g id="gap"><use href="#server"/><g transform="translate(53,33)">
+   <circle r="24" fill="#ffcf80" stroke="#242563" stroke-width="5"/>
+   <path d="M0-10V1M0 10v.2" stroke="#583510" stroke-width="6" stroke-linecap="round"/>
+  </g></g>
+  <g id="ok"><use href="#server"/><circle cx="53" cy="33" r="24" fill="#5be4cf" stroke="#242563" stroke-width="5"/>
+   <path d="m43 33 7 7 14-15" stroke="#083f46" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g id="lost"><use href="#server" opacity=".38"/><circle cx="53" cy="33" r="24" fill="#ccd5ff" stroke="#242563" stroke-width="5"/>
+   <path d="M44 33h18" stroke="#2d3961" stroke-width="6" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h900v600H0z"/><path fill="url(#lines)" d="M0 0h900v600H0z"/>
+ <g transform="translate(155,140)">
+  <path d="M0 0H590M0 160H590M0 320H590M0 0v320M196 0v320M392 0v320M588 0v320" stroke="#a0acff" stroke-opacity=".55" stroke-width="4" stroke-dasharray="6 7"/>
+  <use href="#gap"/><use x="196" href="#gap"/><use x="392" href="#gap"/><use x="588" href="#gap"/>
+  <use y="160" href="#gap"/><use x="196" y="160" href="#gap"/><use x="392" y="160" href="#gap"/><use x="588" y="160" href="#gap"/>
+  <use y="320" href="#ok"/><use x="196" y="320" href="#ok"/><use x="392" y="320" href="#lost"/><use x="588" y="320" href="#lost"/>
+ </g>
+</svg>
