@@ -1,0 +1,101 @@
+import {icon} from './icons.mjs'
+
+export function toolsPages(lang){
+  const es=lang==='es'
+  return [
+    {key:'tools',kind:'tools',slug:es?'herramientas-gratuitas':'free-tools',
+      label:es?'Herramientas gratuitas':'Free Tools',
+      description:es?'Explore herramientas gratuitas de Mallem LLC para documentar datos y revisar su calidad desde el navegador.':'Explore free tools from Mallem LLC to document datasets and check data quality in your browser.'},
+    {key:'dictionary',kind:'dictionary',slug:es?'generador-diccionario-de-datos-ia':'ai-data-dictionary-generator',
+      label:es?'Generador de diccionarios de datos con IA':'AI Data Dictionary Generator',
+      description:es?'Convierta un CSV en un diccionario de datos de Excel. Revise términos, descripciones, tipos de datos y reglas de calidad sugeridas por IA.':'Turn a CSV into an Excel data dictionary. Review AI suggestions for business terms, column descriptions, data types and quality rules.'}
+  ]
+}
+const transfer=upload=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 3v13${upload?'M6 9l6-6 6 6':'M6 10l6 6 6-6'}"/></svg>`
+
+export function freeHtml({lang,page,hub,dictionary,linkTo,service}){
+  const es=lang==='es',t=(en,spanish)=>es?spanish:en
+  const privacy=`<p class="ft-private">${icon('shield',20)}${t('Your CSV stays in this browser tab. No account needed.','Su archivo CSV se procesa en esta pestaña. No necesita una cuenta.')}</p>`
+  const example=`<aside class="ft-preview">
+    <div class="ft-between"><strong>${icon('data',19)} ${t('Sample entry','Ejemplo de ficha')}</strong><span>CSV → XLSX</span></div>
+    <div class="ft-flow"><code>cust_id</code> <span aria-hidden="true">→</span> ${t('Customer ID','ID de cliente')}</div>
+    <p>${t('Code linking records for the same customer.','Código que relaciona registros del mismo cliente.')}</p>
+    <dl>
+      <div><dt>${t('Data type','Tipo de dato')}</dt><dd>${t('Text','Texto')}</dd></div>
+      <div><dt>${t('Completeness','Completitud')}</dt><dd>${t('5 of 5','5 de 5')} <span>100%</span></dd></div>
+    </dl>
+    <div class="ft-check">${icon('check',18)}${t('Preserve leading zeros and validate the identifier format.','Conserve los ceros iniciales y valide el formato del código.')}</div>
+  </aside>`
+  if(page.kind==='tools')return `<section class="ft-main ft-hub"><div class="shell">
+    <h1>${hub.label}</h1>
+    <p class="ft-lead">${t('Document your data and spot gaps before you share it with your team.','Documente sus datos y detecte vacíos antes de compartirlos con su equipo.')}</p>
+    <article class="ft-panels ft-card"><div>
+      <p class="eyebrow">${t('Data governance','Gobierno de datos')}</p>
+      <h2>${dictionary.label}</h2>
+      <p>${dictionary.description}</p>
+      <a class="btn" href="${linkTo(dictionary)}">${t('Open generator','Abrir generador')} <span aria-hidden="true">→</span></a>
+      ${privacy}
+    </div>${example}</article>
+  </div></section>`
+  return `<section class="ft-main"><div class="shell">
+    <a class="ft-back" href="${linkTo(hub)}">← ${hub.label}</a>
+    <h1>${dictionary.label}</h1>
+    <p class="ft-lead">${t('Choose a CSV, edit the suggested definitions and download your data dictionary in Excel.','Seleccione un CSV, edite las definiciones sugeridas y descargue su diccionario de datos en Excel.')}</p>
+    <noscript>${t('Enable JavaScript to process a CSV in this browser.','Active JavaScript para procesar un CSV en este navegador.')}</noscript>
+    <div id="ft-intake" class="ft-panels">
+      <div class="ft-drop" id="ft-drop">
+        <div class="ft-badge">${transfer(true)}</div>
+        <h2>${t('Drop your CSV here','Arrastre aquí su CSV')}</h2>
+        <p id="ft-limits">${t('UTF-8 CSV with headers · Up to 1 MB, 50 columns and 1,000 data rows. Headers alone work too.','CSV UTF-8 con encabezados · Hasta 1 MB, 50 columnas y 1000 filas de datos. Puede usar solo los encabezados.')}</p>
+        <input id="ft-file" type="file" accept=".csv,text/csv" aria-label="${t('CSV file','Archivo CSV')}" hidden>
+        <div class="ft-buttons">
+          <button type="button" class="btn" id="ft-choose" aria-describedby="ft-limits">${t('Choose CSV','Elegir CSV')}</button>
+          <button type="button" class="btn secondary" id="ft-sample">${t('Try sample data','Probar con un ejemplo')}</button>
+        </div>
+        ${privacy}
+        <p id="ft-error" role="alert"></p>
+      </div>${example}
+    </div>
+    <div id="ft-results" hidden>
+      <div class="ft-between ft-toolbar">
+        <div><h2 id="ft-title" tabindex="-1">${t('Review your dictionary','Revise su diccionario')}</h2>
+        <p id="ft-info"></p></div>
+        <div class="ft-buttons"><button type="button" id="ft-reset" class="study-link">${t('Start over','Volver a empezar')}</button>
+        <button type="button" class="btn" id="ft-save">${transfer(false)} ${t('Download Excel','Descargar Excel')}</button></div>
+      </div>
+      <p class="ft-instructions">${t('Open any column to edit its entry. The Excel file includes every column, your edits and the review status.','Abra una columna para editarla. Excel incluye todas las columnas, sus cambios y el estado de revisión.')}</p>
+      <p id="ft-feedback" role="status"></p>
+      <div id="ft-entries"></div>
+      <div class="ft-between" id="ft-pages" hidden>
+        <button type="button" class="btn secondary" id="ft-prev">${t('Previous','Anterior')}</button>
+        <span id="ft-page" role="status"></span>
+        <button type="button" class="btn secondary" id="ft-next">${t('Next','Siguiente')}</button>
+      </div>
+    </div>
+    <template id="ft-row">
+      <details class="ft-entry">
+        <summary><code></code><strong></strong><span class="ft-type"></span><span class="ft-status"></span></summary>
+        <div class="ft-fields">
+          <p class="ft-counts"></p>
+          <label>${t('Business term','Término de negocio')}<input data-key="term" maxlength="180" autocomplete="off"></label>
+          <label>${t('Data type','Tipo de dato')}<select data-key="type"></select></label>
+          <label>${t('Description','Descripción')}<textarea data-key="description" maxlength="600" rows="3" autocomplete="off"></textarea></label>
+          <label>${t('Suggested quality rule','Regla de calidad sugerida')}<textarea data-key="rule" maxlength="600" rows="3" autocomplete="off"></textarea></label>
+          <label class="ft-review"><input type="checkbox" data-key="reviewed" autocomplete="off">${t('I reviewed this entry','He revisado esta ficha')}</label>
+        </div>
+      </details>
+    </template>
+    <div class="ft-notes">
+      <details><summary>${t('How does the AI work?','¿Cómo funciona la IA?')}</summary>
+        <p>${t('A small model in your browser compares column names with labeled English and Spanish examples. It suggests matching terms, definitions and checks from a built-in glossary. Rules estimate types from the headers and values. Unfamiliar names and mixed formats need extra review. Confirm the suggestions with your data owner.','Un modelo pequeño en el navegador compara los nombres de las columnas con ejemplos etiquetados en inglés y español. Sugiere términos, definiciones y controles de un glosario integrado. Las reglas estiman tipos según los encabezados y los valores. Revise los nombres desconocidos y los formatos mixtos. Confirme las sugerencias con el responsable de los datos.')}</p>
+      </details>
+      <details><summary>${t('Which files can I use?','¿Qué archivos puedo usar?')}</summary>
+        <p>${t('Use synthetic or de-identified data. Save a UTF-8 CSV with unique column names and a comma, semicolon or tab as the separator. ISO dates such as 2026-04-15 and decimals with a point work best. A header-only CSV gives you definitions without row statistics. Download before leaving this page or changing languages.','Use datos ficticios o desidentificados. Guarde un CSV UTF-8 con nombres únicos de columna y separado por comas, punto y coma o tabulaciones. Use fechas como 2026-04-15 y punto decimal. Un CSV con solo encabezados genera definiciones sin estadísticas de filas. Descargue el archivo antes de salir o cambiar de idioma.')}</p>
+      </details>
+      <details><summary>${t('What’s in the Excel workbook?','¿Qué incluye el libro de Excel?')}</summary>
+        <p>${t('Three worksheets cover the editable data dictionary, a column profile with blank and distinct counts and completeness, and a guide to interpreting the results. Source data rows stay out of the workbook. Check headers and edits for sensitive information before sharing.','Las tres hojas incluyen el diccionario editable, un perfil de columnas con recuentos de valores en blanco y distintos y datos de completitud, y una guía para interpretar los resultados. El libro excluye las filas de origen. Revise los encabezados y los cambios antes de compartirlo.')}</p>
+      </details>
+    </div>
+    <a class="study-link" href="${linkTo(service)}">${t('Explore Mallem’s data governance services','Conozca los servicios de gobierno de datos de Mallem')} →</a>
+  </div></section>`
+}
