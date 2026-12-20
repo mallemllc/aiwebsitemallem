@@ -13,8 +13,9 @@ export function toolsPages(lang){
 }
 const transfer=upload=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 3v13${upload?'M6 9l6-6 6 6':'M6 10l6 6 6-6'}"/></svg>`
 
-export function freeHtml({lang,page,hub,dictionary,linkTo,service}){
+export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
   const es=lang==='es',t=(en,spanish)=>es?spanish:en
+  const [index,...samples]=collection
   const privacy=`<p class="ft-private">${icon('shield',20)}${t('Your CSV stays in this browser tab. No account needed.','Su archivo CSV se procesa en esta pestaña. No necesita una cuenta.')}</p>`
   const example=`<aside class="ft-preview">
     <div class="ft-between"><strong>${icon('data',19)} ${t('Sample entry','Ejemplo de ficha')}</strong><span>CSV → XLSX</span></div>
@@ -29,6 +30,13 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,service}){
   if(page.kind==='tools')return `<section class="ft-main ft-hub"><div class="shell">
     <h1>${hub.label}</h1>
     <p class="ft-lead">${t('Document your data and spot gaps before you share it with your team.','Documente sus datos y detecte vacíos antes de compartirlos con su equipo.')}</p>
+    <article class="dd-feature">
+      <div><p class="eyebrow">${t('8 dictionaries · 7 industries','8 diccionarios · 7 sectores')}</p>
+      <h2>${index.label}</h2>
+      <p>${t('Explore business terms and quality rules with fictional data. Try a correction, then download the Excel dictionary and sample CSV.','Explore términos y reglas de calidad con datos ficticios. Pruebe una corrección y descargue el diccionario de Excel y el CSV de ejemplo.')}</p>
+      <a class="btn secondary" href="${linkTo(index)}">${t('Explore dictionaries','Explorar diccionarios')} <span aria-hidden="true">→</span></a></div>
+      <div class="dd-feature-list">${['drug-safety','life','finance'].map(id=>samples.find(p=>p.sample.id===id)).map(item=>`<a href="${linkTo(item)}">${icon(item.icon,22)}<span><small>${item.industry}</small>${item.label}</span><span aria-hidden="true">→</span></a>`).join('')}</div>
+    </article>
     <article class="ft-panels ft-card"><div>
       <p class="eyebrow">${t('Data governance','Gobierno de datos')}</p>
       <h2>${dictionary.label}</h2>
@@ -96,6 +104,7 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,service}){
         <p>${t('Three worksheets cover the editable data dictionary, a column profile with blank and distinct counts and completeness, and a guide to interpreting the results. Source data rows stay out of the workbook. Check headers and edits for sensitive information before sharing.','Las tres hojas incluyen el diccionario editable, un perfil de columnas con recuentos de valores en blanco y distintos y datos de completitud, y una guía para interpretar los resultados. El libro excluye las filas de origen. Revise los encabezados y los cambios antes de compartirlo.')}</p>
       </details>
     </div>
-    <a class="study-link" href="${linkTo(service)}">${t('Explore Mallem’s data governance services','Conozca los servicios de gobierno de datos de Mallem')} →</a>
+    <div class="dd-links"><a class="study-link" href="${linkTo(index)}">${index.label} →</a>
+    <a class="study-link" href="${linkTo(service)}">${t('Explore Mallem’s data governance services','Conozca los servicios de gobierno de datos de Mallem')} →</a></div>
   </div></section>`
 }
