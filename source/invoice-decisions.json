@@ -1,0 +1,12 @@
+{
+  "invoice_t": {
+    "open": true,
+    "read": true,
+    "write": false
+  },
+  "draft_t": {
+    "open": true,
+    "read": false,
+    "write": true
+  }
+}
