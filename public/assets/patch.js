@@ -137,7 +137,7 @@
  const action=find('#patch-next'), scope=find('#patch-scope'), fail=find('#patch-fail')
  const grid=find('.patch-grid'), download=find('#patch-csv')
  const picks=[...scope.querySelectorAll('fieldset input')]
- let lab=createLab(), index=0
+ let lab=createLab(), index=0, exportURL=null
  const nodes=lab.state().rows.map(h=>{
   const b=document.createElement('button')
   b.type='button'
@@ -177,7 +177,15 @@
    box.parentNode.querySelector('b').textContent=t('Hosts ','Equipos ')+affected.join(', ')
   }
   download.hidden=ready
-  if(!ready)download.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv(s))
+  if(exportURL){
+   URL.revokeObjectURL(exportURL)
+   exportURL=null
+   download.removeAttribute('href')
+  }
+  if(!ready){
+   exportURL=URL.createObjectURL(new Blob(['\uFEFF'+csv(s)],{type:'text/csv;charset=utf-8'}))
+   download.href=exportURL
+  }
   s.rows.forEach((h,i)=>{
    const b=nodes[i], label=status[h.status]
    b.dataset.state=h.status
