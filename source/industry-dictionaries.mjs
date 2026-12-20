@@ -35,7 +35,8 @@ export function dictionariesHtml({lang,page,hub,dictionary,linkTo,service,collec
  const [index,...items]=collection
  const i=lang==='es'?1:0,t=(en,es)=>i?es:en
  const back=`<a href="${linkTo(hub)}" class="ft-back">← ${hub.label}</a>`
- const generator=`<a class="study-link" href="${linkTo(dictionary)}">${dictionary.label} ${arrow}</a>`
+ const generatorURL=linkTo(dictionary)+(page.sample?'?dictionary='+page.sample.id:'')
+ const generator=`<a class="study-link" href="${generatorURL}">${dictionary.label} ${arrow}</a>`
  const serviceLink=`<a class="study-link" href="${linkTo(service)}">${t('Explore data governance services','Conozca los servicios de gobierno de datos')} ${arrow}</a>`
  if(page===index){
    return `<section class="ft-main dd-index"><div class="shell">
@@ -99,6 +100,6 @@ export function dictionariesHtml({lang,page,hub,dictionary,linkTo,service,collec
     <p id="dd-footnote"></p>
     <script type="application/json" id="dd-dataset">${JSON.stringify(s).replaceAll('<','\\u003c')}</script>
    </article>
-   <div class="dd-links"><p>${t('Compare these definitions with AI suggestions. Open the sample CSV in the','Compare las definiciones con sugerencias de IA. Abra el CSV de ejemplo en el')} ${generator}</p> ${serviceLink}</div>
+   <div class="dd-links"><p>${t('Use this dictionary to get suggestions for your own CSV in the','Use este diccionario para obtener sugerencias para su CSV en el')} ${generator}</p> ${serviceLink}</div>
  </div></section>`
 }

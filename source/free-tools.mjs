@@ -8,7 +8,7 @@ export function toolsPages(lang){
       description:es?'Explore herramientas gratuitas de Mallem LLC para documentar datos y revisar su calidad desde el navegador.':'Explore free tools from Mallem LLC to document datasets and check data quality in your browser.'},
     {key:'dictionary',kind:'dictionary',slug:es?'generador-diccionario-de-datos-ia':'ai-data-dictionary-generator',
       label:es?'Generador de diccionarios de datos con IA':'AI Data Dictionary Generator',
-      description:es?'Convierta un CSV en un diccionario de datos de Excel. Revise términos, descripciones, tipos de datos y reglas de calidad sugeridas por IA.':'Turn a CSV into an Excel data dictionary. Review AI suggestions for business terms, column descriptions, data types and quality rules.'}
+      description:es?'Elija un sector y convierta un CSV en un diccionario de Excel con términos, descripciones y reglas de calidad sugeridas por IA.':'Choose an industry and turn a CSV into an Excel data dictionary with AI suggestions for business terms, column descriptions and data quality rules.'}
   ]
 }
 const transfer=upload=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 3v13${upload?'M6 9l6-6 6 6':'M6 10l6 6 6-6'}"/></svg>`
@@ -16,6 +16,11 @@ const transfer=upload=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="no
 export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
   const es=lang==='es',t=(en,spanish)=>es?spanish:en
   const [index,...samples]=collection
+  const catalog=samples.map(item=>({
+    ...item.sample,industryId:item.sample.id==='drug-safety'?'life':item.sample.id,
+    industry:item.industry,label:item.label,href:linkTo(item)
+  }))
+  const sectors=[...new Map(catalog.map(d=>[d.industryId,d.industry]))]
   const privacy=`<p class="ft-private">${icon('shield',20)}${t('Your CSV stays in this browser tab. No account needed.','Su archivo CSV se procesa en esta pestaña. No necesita una cuenta.')}</p>`
   const example=`<aside class="ft-preview">
     <div class="ft-between"><strong>${icon('data',19)} ${t('Sample entry','Ejemplo de ficha')}</strong><span>CSV → XLSX</span></div>
@@ -48,9 +53,19 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
   return `<section class="ft-main"><div class="shell">
     <a class="ft-back" href="${linkTo(hub)}">← ${hub.label}</a>
     <h1>${dictionary.label}</h1>
-    <p class="ft-lead">${t('Choose a CSV, edit the suggested definitions and download your data dictionary in Excel.','Seleccione un CSV, edite las definiciones sugeridas y descargue su diccionario de datos en Excel.')}</p>
+    <p class="ft-lead">${t('Choose your industry and upload a CSV. Review suggested terms, descriptions and quality rules, then download your Excel dictionary.','Elija un sector y seleccione un CSV. Revise los términos, las descripciones y las reglas de calidad sugeridas y descargue el diccionario en Excel.')}</p>
     <noscript>${t('Enable JavaScript to process a CSV in this browser.','Active JavaScript para procesar un CSV en este navegador.')}</noscript>
+    <script type="application/json" id="ft-catalog">${JSON.stringify(catalog).replaceAll('<','\\u003c')}</script>
     <div id="ft-intake" class="ft-panels">
+     <div class="ft-config">
+      <div class="ft-choices">
+       <label>${t('Industry','Sector')}<select id="ft-industry" autocomplete="off">
+        <option value="general">${t('General','General')}</option>
+        ${sectors.map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}
+       </select></label>
+       <label id="ft-topic-label" hidden>${t('Dictionary','Diccionario')}<select id="ft-topic" autocomplete="off"></select></label>
+      </div>
+      <p id="ft-scope" role="status"></p>
       <div class="ft-drop" id="ft-drop">
         <div class="ft-badge">${transfer(true)}</div>
         <h2>${t('Drop your CSV here','Arrastre aquí su CSV')}</h2>
@@ -60,9 +75,11 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
           <button type="button" class="btn" id="ft-choose" aria-describedby="ft-limits">${t('Choose CSV','Elegir CSV')}</button>
           <button type="button" class="btn secondary" id="ft-sample">${t('Try sample data','Probar con un ejemplo')}</button>
         </div>
-        ${privacy}
         <p id="ft-error" role="alert"></p>
-      </div>${example}
+      </div>
+      ${privacy}
+      <p class="ft-guidance">${t('Use synthetic or de-identified data. Do not include personal or patient information.','Use datos ficticios o desidentificados. Excluya datos personales o de pacientes.')}</p>
+     </div>${example}
     </div>
     <div id="ft-results" hidden>
       <div class="ft-between ft-toolbar">
@@ -71,7 +88,8 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
         <div class="ft-buttons"><button type="button" id="ft-reset" class="study-link">${t('Start over','Volver a empezar')}</button>
         <button type="button" class="btn" id="ft-save">${transfer(false)} ${t('Download Excel','Descargar Excel')}</button></div>
       </div>
-      <p class="ft-instructions">${t('Open any column to edit its entry. The Excel file includes every column, your edits and the review status.','Abra una columna para editarla. Excel incluye todas las columnas, sus cambios y el estado de revisión.')}</p>
+      <div id="ft-coverage" hidden><strong id="ft-basis"></strong><span id="ft-totals"></span></div>
+      <p class="ft-instructions">${t('Open any column to edit its entry. Excel includes every column, your edits and the review status. Suggested rules have not been run on your data.','Abra una columna para editarla. Excel incluye todas las columnas, sus cambios y el estado de revisión. Las reglas sugeridas no se han ejecutado sobre sus datos.')}</p>
       <p id="ft-feedback" role="status"></p>
       <div id="ft-entries"></div>
       <div class="ft-between" id="ft-pages" hidden>
@@ -84,6 +102,11 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
       <details class="ft-entry">
         <summary><code></code><strong></strong><span class="ft-type"></span><span class="ft-status"></span></summary>
         <div class="ft-fields">
+          <div class="ft-origin" hidden>
+            <div><strong class="ft-source"></strong><p class="ft-explain"></p></div>
+            <label>${t('Change field match','Cambiar campo asociado')}<select class="ft-remap" autocomplete="off"></select></label>
+            <small>${t('Changing the match replaces the four editable suggestions below.','Al cambiar la asociación se reemplazan las cuatro sugerencias editables.')}</small>
+          </div>
           <p class="ft-counts"></p>
           <label>${t('Business term','Término de negocio')}<input data-key="term" maxlength="180" autocomplete="off"></label>
           <label>${t('Data type','Tipo de dato')}<select data-key="type"></select></label>
@@ -95,7 +118,7 @@ export function freeHtml({lang,page,hub,dictionary,linkTo,collection,service}){
     </template>
     <div class="ft-notes">
       <details><summary>${t('How does the AI work?','¿Cómo funciona la IA?')}</summary>
-        <p>${t('A small model in your browser compares column names with labeled English and Spanish examples. It suggests matching terms, definitions and checks from a built-in glossary. Rules estimate types from the headers and values. Unfamiliar names and mixed formats need extra review. Confirm the suggestions with your data owner.','Un modelo pequeño en el navegador compara los nombres de las columnas con ejemplos etiquetados en inglés y español. Sugiere términos, definiciones y controles de un glosario integrado. Las reglas estiman tipos según los encabezados y los valores. Revise los nombres desconocidos y los formatos mixtos. Confirme las sugerencias con el responsable de los datos.')}</p>
+        <p>${t('The generator looks for a matching header, term or synonym in the selected dictionary. A small model compares related English and Spanish headers in your browser. Other columns use the general glossary or are flagged for review. The rules are recommendations. Confirm their meaning, allowed values and dependencies before using them.','El generador busca encabezados, términos o sinónimos en el diccionario elegido. Un modelo pequeño compara nombres relacionados en inglés y español en el navegador. Para las demás columnas se utiliza el glosario general o se solicita una revisión. Las reglas son sugerencias. Confirme su significado, los valores permitidos y sus dependencias antes de usarlas.')}</p>
       </details>
       <details><summary>${t('Which files can I use?','¿Qué archivos puedo usar?')}</summary>
         <p>${t('Use synthetic or de-identified data. Save a UTF-8 CSV with unique column names and a comma, semicolon or tab as the separator. ISO dates such as 2026-04-15 and decimals with a point work best. A header-only CSV gives you definitions without row statistics. Download before leaving this page or changing languages.','Use datos ficticios o desidentificados. Guarde un CSV UTF-8 con nombres únicos de columna y separado por comas, punto y coma o tabulaciones. Use fechas como 2026-04-15 y punto decimal. Un CSV con solo encabezados genera definiciones sin estadísticas de filas. Descargue el archivo antes de salir o cambiar de idioma.')}</p>
