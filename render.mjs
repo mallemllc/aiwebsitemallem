@@ -1,3 +1,4 @@
+import {rpmStory} from './source/rpm.mjs'
 import {rollout} from './source/tssa.mjs'
 import {security} from './source/selinux.mjs'
 import {blogPages,blogHtml} from './source/article.mjs'
@@ -17,7 +18,7 @@ const keys=['solutions','services','demos','approach','about']
 const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
- if(['blog','security','tssa'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
+ if(['blog','security','tssa','rpm'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
  return prefix+dir+'/'+page.slug+'/'
@@ -28,8 +29,8 @@ for (const [lang,c] of Object.entries({en,es})){
  const dc=demoCopy[lang]
  const pages=[...offers,...sectors,...blogPages(lang),{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
- const editorial=['blog','security','tssa'].includes(page?.kind), story=editorial&&page.kind!=='blog'
- const focus=page?.kind==='tssa'?rollout[lang]:security[lang]
+ const editorial=['blog','security','tssa','rpm'].includes(page?.kind), story=editorial&&page.kind!=='blog'
+ const focus=page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
  const useCase=page?.kind==='industry', gallery=page?.kind==='gallery'
  const path=pathFor(lang,page)
  const root='../'.repeat(path.split('/').length-1)
@@ -79,7 +80,7 @@ for (const [lang,c] of Object.entries({en,es})){
 <link rel="preload" href="${assets}inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assets}style.css">
 ${editorial?'<link rel="stylesheet" href="'+assets+'blog.css">':''}
-${page?.kind==='tssa'?`<link rel="stylesheet" href="${assets}tssa.css"><script defer src="${assets}tssa.js"></script>`:''}
+${page?.kind==='rpm'?`<link rel="stylesheet" href="${assets}rpm.css"><script defer src="${assets}rpm.js"></script>`:page?.kind==='tssa'?`<link rel="stylesheet" href="${assets}tssa.css"><script defer src="${assets}tssa.js"></script>`:''}
 ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><script defer src="${assets}demo-core.js"></script><script defer src="${assets}invoice.js"></script>`:''}
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <script src="${assets}site.js" defer></script>
@@ -95,12 +96,13 @@ ${brand}
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
-${editorial?blogHtml({lang,page,linkTo,picture,server:sectors.find(o=>o.key==='federal'),automation:offers.find(o=>o.key==='automation')}):gallery?`
+${editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),automation:offers.find(o=>o.key==='automation')}):gallery?`
 <section class="gallery section"><div class="shell">
 <p class="eyebrow">${dc.gallery}</p>
 <h1>${dc.title}</h1>
 <p class="intro">${dc.about}</p>
-<p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='tssa'))}#rollout-demo">${spanish?'Probar la demo de BMC TSSA en 120 servidores':'Try the BMC TSSA demo on 120 servers'}</a><br>
+<p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='rpm'))}#rpm-demo">${spanish?'Probar el laboratorio RPM y BMC TSSA en 24 servidores':'Try the RPM and BMC TSSA lab on 24 servers'}</a><br>
+<a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='tssa'))}#rollout-demo">${spanish?'Probar la demo de BMC TSSA en 120 servidores':'Try the BMC TSSA demo on 120 servers'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='security'))}#invoice-demo">${spanish?'Probar la demo de facturas con SELinux':'Try the SELinux invoice demo'}</a></p>
 <div class="demo-cards">${sectors.map(o=>`<article>
 ${picture(o)}
