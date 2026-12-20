@@ -69,7 +69,7 @@
     }).join('');
     return xml+`<worksheet xmlns="${ns}"><dimension ref="${range}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${data}</sheetData>${filter?`<autoFilter ref="${range}"/>`:''}</worksheet>`;
   }
-  function workbook(records,lang,guideRows){
+  function workbook(records,lang,guideRows,industry=''){
     const es=lang==='es',i=es?1:0;
     const sheets=[
       {name:es?'Diccionario de datos':'Data Dictionary',widths:[26,28,50,22,48,23],filter:true,rows:[
@@ -96,6 +96,21 @@
         ['Privacy','This workbook contains column names, edits and aggregate counts. Review these before sharing.']
       ])}
     ];
+    if(industry){
+      const dictionary=sheets[0];
+      dictionary.widths.push(29,30,27);
+      dictionary.rows[0].push(...(es?['Diccionario de origen','Campo de referencia','Base de la sugerencia']:['Source dictionary','Reference field','Match basis']));
+      records.forEach((r,j)=>{
+        dictionary.rows[j+1].push(r.source||(r.matched?(es?'Glosario general':'General glossary'):''),
+          r.reference||'',r.basis+(r.edited?(es?' · Editado':' · Edited'):''));
+      });
+      sheets[2].rows.splice(1,1,
+        [es?'Selección':'Selection',industry],
+        [es?'Sugerencias':'Suggestions',es?'Se compara cada encabezado con los campos, términos y sinónimos del sector. Si no hay coincidencia, se usa el glosario general o se solicita una definición.':'Headers are matched to industry fields, terms and synonyms. Unmatched headers use the general glossary or need a definition.'],
+        [es?'Reglas':'Rules',es?'Estas reglas son propuestas. No se han ejecutado en el archivo. Confirme los valores permitidos y los campos relacionados.':'These rules are suggestions. They have not been run against the file. Verify allowed values and related fields.']);
+      if(records.some(r=>r.topic==='drug-safety'))sheets[2].rows.push([es?'Farmacovigilancia':'Drug Safety',
+        es?'Los códigos del ejemplo son locales. Un especialista debe revisar los datos antes de cualquier uso regulatorio.':'The example codes are local. A safety specialist should review the data before any regulatory use.']);
+    }
     const files={};
     const entries=[['styles','styles.xml'],...sheets.map((_,j)=>['worksheet','worksheets/sheet'+(j+1)+'.xml'])];
     files['[Content_Types].xml']=xml+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${mime}sheet.main+xml"/>${entries.map(([type,path])=>`<Override PartName="/xl/${path}" ContentType="${mime}${type}+xml"/>`).join('')}</Types>`;

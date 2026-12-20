@@ -121,3 +121,38 @@
  #ft-pages .btn{padding-inline:10px;font-size:.88rem;min-height:42px}
  #ft-pages{gap:5px;font-size:.83rem}
 }
+
+/* Industry-aware CSV generator */
+.ft-config{min-width:0;border:1px solid #e0dff0;background:white;padding:clamp(18px,2.1vw,29px);border-radius:21px;box-shadow:0 14px 38px #1915610b}
+.ft-config .ft-drop{border-radius:14px;padding:24px 16px;background:#fbfbff;box-shadow:none}
+.ft-config .ft-drop.ft-drag{background:#efecff}
+.ft-config .ft-badge{padding:10px;margin-bottom:11px}
+.ft-config .ft-badge svg{height:23px;width:23px}
+.ft-config #ft-limits{margin:8px 0 17px;font-size:.89rem;max-width:42ch}
+.ft-config .ft-private{margin-top:16px;font-weight:530;color:#3b4362}
+.ft-guidance{font-size:.82rem;line-height:1.48;margin:5px 0 0 27px}
+.ft-choices,.ft-origin{display:flex;flex-wrap:wrap;gap:10px 15px;align-items:flex-start}
+.ft-choices label,.ft-origin label,.ft-origin>div{flex:1 1 170px;min-width:0;font-size:.925rem;font-weight:600}
+.ft-choices select,.ft-origin select{display:block;width:100%;appearance:auto;color:var(--ink);background:white;border:1px solid #c4c8dd;line-height:1.25;font-size:1rem;margin-top:6px;height:46px;padding:9px 10px;text-overflow:ellipsis}
+#ft-scope{font-size:.885rem;margin:10px 0 18px;line-height:1.5}
+#ft-intake .ft-flow code{font-size:.76em;overflow-wrap:anywhere}
+#ft-intake .ft-preview strong{font-size:1.02rem;max-width:100%}
+#ft-intake .ft-preview>a{font-weight:560;color:white;border-top:1px solid #ffffff38;padding-top:18px;margin-top:24px;text-decoration:underline;text-underline-offset:4px;font-size:.94rem;align-self:flex-start}
+#ft-coverage{display:flex;justify-content:space-between;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-top:20px;padding:12px 16px;color:#3f3188;background:#f1f0ff;border-radius:10px;font-size:.925rem}
+.ft-origin{grid-column:1/-1;background:#f7f7fc;padding:14px;border-radius:10px}
+.ft-origin>div{flex:1 1 230px}
+.ft-origin strong{color:#4335b2;font-size:.92rem}
+.ft-origin p,.ft-origin small{font-size:.855rem;font-weight:430;line-height:1.45;overflow-wrap:anywhere;color:#525976}
+.ft-origin p{margin-top:4px}
+.ft-origin small{flex:1 1 100%;color:#525976}
+.ft-origin label{flex:1 1 245px}
+@media(max-width:620px){
+ .ft-choices{display:grid;grid-template-columns:minmax(0,1fr)}
+ .ft-config .ft-drop{padding:18px 13px}
+ .ft-config .ft-guidance{margin-left:0}
+ .ft-config .ft-buttons{gap:10px}
+ #ft-intake .ft-flow{gap:7px;font-size:1.17rem}
+ #ft-intake .ft-preview strong{font-size:.935rem}
+ .ft-origin{padding:12px}
+ #ft-coverage{padding:11px}
+}

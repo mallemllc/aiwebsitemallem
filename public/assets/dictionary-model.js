@@ -57,7 +57,7 @@
     .normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
   const examples=glossary.map(([en,,es,,aliases])=>[en,es,...aliases.split('|')].map(normalize));
   const predict=train(examples.map(group=>group.join('|')));
-  function match(name){
+  function match(name,strict=false){
     const guess=predict(name);
     if(guess!=='unknown'&&examples[guess].includes(name))return glossary[guess];
     // A known alias resolves ties between related labels.
@@ -69,6 +69,10 @@
     if(guess!=='unknown'&&examples[guess].some(example=>{
       const words=example.split(' ').filter(t=>!['de','del','the','el','la'].includes(t));
       const shared=words.filter(w=>tokens.includes(w));
+      // With a selected industry, a weak general match must not turn
+      // an unrelated identifier into an industry suggestion.
+      if(strict&&(!tokens.join(' ').includes(words.join(' '))||
+        tokens.some(w=>!words.includes(w)&&!qualifier(w))))return false;
       return shared.length>=2&&shared.length/Math.max(words.length,tokens.length)>=.66;
     }))return glossary[guess];
   }
@@ -105,10 +109,10 @@
       return values.some(v=>v.includes('.'))?'decimal':'integer';
     return 'text';
   }
-  function generate({fields,rows},lang){
+  function general({fields,rows},lang,strict){
     const es=lang==='es',i=es?1:0;
     return fields.map((field,index)=>{
-      const name=normalize(field),entry=match(name),hint=entry?.[5];
+      const name=normalize(field),entry=match(name,strict),hint=entry?.[5];
       const values=rows.map(row=>row[index].trim()).filter(Boolean);
       const type=infer(name,hint,values);
       const term=entry?entry[i*2]:field.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim().replace(/^./,c=>c.toUpperCase())||field;
@@ -129,7 +133,135 @@
         matched:!!entry,conflict,total:rows.length,filled:values.length,distinct:new Set(values).size};
     });
   }
-  const api={generate,types};
+  // Extra header spellings only. Business definitions and rules always come
+  // from the very same bilingual dictionaries used on the Free Tools pages.
+  const variants={
+    'drug-safety':{
+      event_id:'ae id|adverse event id|event identifier|id evento|id evento adverso',
+      case_id:'pv case id|safety case number|case number|case no|case identifier|id caso|numero de caso|id caso de seguridad',
+      suspect_product_code:'suspect drug|suspected drug|suspect drug code|suspect product id|suspect medication|codigo de medicamento sospechoso',
+      reported_event:'adverse event|ae term|reported term|event term|reported adverse event|adverse event term|reported reaction|evento adverso|evento notificado',
+      first_received_on:'date first received|initial receipt date|first received date|initial report date|fecha recepcion inicial',
+      latest_info_on:'most recent information date|latest receipt date|last information date|last follow up date|fecha ultima informacion',
+      serious_flag:'serious|is serious|seriousness|seriousness flag|serious event flag|ae serious|es grave|indicador de gravedad',
+      seriousness_criteria:'seriousness criterion|seriousness reason|serious criteria|criteria for seriousness|criterio de gravedad'
+    },
+    life:{
+      sample_id:'specimen id|sample identifier|sample number|sample code|id muestra',
+      study_id:'trial id|study identifier|study code|clinical study id|id estudio',
+      site_id:'study site id|site code|collection site id|id centro|codigo centro',
+      sample_type:'specimen type|sample material|tipo muestra',
+      collected_at:'collection datetime|collection timestamp|sample collection date|collection date|sample collection time|collection date time|fecha de recoleccion',
+      received_at:'lab receipt timestamp|receipt timestamp|lab receipt date|received date|received datetime|sample received at|lab received at|fecha de recepcion',
+      lab_id:'laboratory id|receiving lab id|lab code|id laboratorio',
+      status:'sample status|specimen status|estado de muestra|estado'
+    },
+    health:{
+      appointment_id:'appt id|appointment number|booking id|id cita',location_id:'clinic id|clinic code|id centro de atencion',
+      service_code:'service id|appointment type|tipo de cita',booked_at:'booking timestamp|booked on|booking datetime|fecha de reserva',
+      scheduled_at:'appointment time|appointment datetime|scheduled time|hora de cita',
+      duration_min:'duration minutes|appointment duration minutes|duracion minutos',status:'appt status|booking status|estado cita|estado',
+      cancel_reason:'cancellation code|cancel code|cancellation reason code|motivo cancelacion'
+    },
+    finance:{
+      transaction_id:'txn id|transaction number|payment reference|id transaccion|id pago',
+      invoice_id:'invoice number|inv id|inv number|id factura|numero de factura',
+      account_id:'acct id|ledger account id|id cuenta',amount:'amt|payment amt|transaction amount|importe|monto del pago',
+      currency:'currency code|payment currency code|ccy|moneda',initiated_on:'payment initiated date|initiated date|fecha inicio',
+      status:'payment status|transaction status|estado del pago|estado',settled_on:'settlement dt|settled date|fecha liquidacion'
+    },
+    retail:{
+      sku:'sku code|item sku|product sku|codigo sku',product_id:'parent product id|prod id|id producto',
+      product_name:'product title|item name|nombre del producto',category:'product category|categoria producto',
+      unit_price:'price|product price|price per unit|precio unitario',currency:'currency code|ccy|moneda',
+      available_qty:'qty available|available quantity|stock available|cantidad disponible',
+      status:'product status|publication status|estado producto|estado'
+    },
+    factory:{
+      batch_id:'batch number|lot number|lot id|id lote',product_id:'prod id|id producto',
+      line_id:'production line id|assembly line id|id linea',work_order_id:'work order number|wo id|id orden',
+      inspection_date:'inspection dt|inspected on|fecha inspeccion',inspected_qty:'qty inspected|inspected quantity|units inspected|cantidad inspeccionada',
+      accepted_qty:'qty accepted|accepted quantity|units accepted|cantidad aceptada',rejected_qty:'qty rejected|rejected quantity|units rejected|cantidad rechazada'
+    },
+    freight:{
+      shipment_id:'shipment number|shipment reference|id envio',carrier_id:'carrier code|id transportista',
+      origin_code:'origin depot code|origin depot id|codigo origen',destination_code:'destination depot code|destination depot id|codigo destino',
+      picked_up_at:'pickup timestamp|pickup datetime|pickup at|hora recogida',promised_at:'promised delivery time|promised date|delivery deadline|fecha prevista',
+      delivered_at:'delivery timestamp|delivery datetime|actual delivery time|fecha entrega',status:'delivery status|shipping status|estado envio|estado'
+    },
+    federal:{
+      record_id:'result id|maintenance result id|id registro',asset_id:'server id|host id|server asset|id activo',
+      patch_id:'update id|patch code|id parche',change_id:'change request id|change number|id cambio',
+      window_id:'maintenance window id|id ventana',installed_at:'installation timestamp|patch installed at|fecha instalacion',
+      status:'patch status|verification state|estado del parche|estado',evidence_id:'evidence reference|verification evidence id|id evidencia'
+    }
+  };
+  const qualifier=w=>/^(?:local|internal|external|source|system|current|recorded|reported|actual|primary|src|pv|ae|lab|clinical|study|order|sales|store|product|shipment|batch|payment|invoice|appointment|patient|server|host|patch|sample|interno|externo|origen|actual|clinico|estudio|laboratorio)$/.test(w);
+  function industryMatcher(dictionaries){
+    const candidates=dictionaries.flatMap(dict=>dict.fields.map(field=>{
+      const aliases=variants[dict.id]?.[field[0]]?.split('|')||[];
+      const examples=[field[0],field[2],field[3],...aliases].map(normalize);
+      return {dict,field,examples};
+    }));
+    const classify=train(candidates.map(c=>c.examples.join('|')));
+    const words=name=>name.split(' ').filter(w=>!['the','of','de','del','el','la','en'].includes(w));
+    return header=>{
+      const name=normalize(header);
+      if(!name)return;
+      const exact=candidates.filter(c=>c.examples.includes(name));
+      if(exact.length>1)return;
+      if(exact.length)return {...exact[0],origin:exact[0].examples[0]===name?'field':'alias'};
+      // The model proposes a candidate. Require independent word overlap and
+      // reject competing examples, identifier-only similarities and negations.
+      if(/\d|\b(no|not|non|sin|unrelated|previous|old|prior|new|original)\b/.test(name))return;
+      const tokens=new Set(words(name));
+      if(tokens.size<2)return;
+      const plausible=candidates.filter(c=>c.examples.some(alias=>{
+        const known=new Set(words(alias));
+        if(known.size<2||Math.abs(tokens.size-known.size)>1)return false;
+        const common=[...known].filter(w=>tokens.has(w)).length;
+        // Extra qualifiers may identify the source, but never assume that a
+        // transformed field (e.g. event_id_hash) is the original field.
+        const extra=[...tokens].filter(w=>!known.has(w));
+        const qualified=extra.every(qualifier);
+        return qualified&&common===known.size&&common/tokens.size>=.66;
+      }));
+      if(plausible.length!==1)return;
+      const guess=candidates[classify(name)];
+      if(guess===plausible[0])return {...guess,origin:'similar'};
+    };
+  }
+  function applyField(base,lang,dict,field,origin='manual'){
+    const i=lang==='es'?1:0;
+    const [key,type]=field;
+    const observed=base.observed;
+    const conflict=base.filled>0&&type!=='text'&&type!==observed&&!(type==='decimal'&&observed==='integer');
+    return {...base,matched:true,reviewed:false,origin,reference:key,topic:dict.id,
+      type,term:field[2+i],description:field[4+i],rule:field[6+i],conflict};
+  }
+  function generate(source,lang,dictionaries=[]){
+    const records=general(source,lang,dictionaries.length>0);
+    if(!dictionaries.length)return records;
+    const lookup=industryMatcher(dictionaries);
+    const matches=records.map(r=>lookup(r.field));
+    // A lone "status" has no dependable meaning in a mixed Life Sciences file.
+    const labContext=matches.some(m=>m?.dict.id==='life'&&m.field[0]!=='status')&&
+      !matches.some(m=>m?.dict.id==='drug-safety');
+    return records.map((r,index)=>{
+      const base={...r,observed:infer('',null,source.rows.map(row=>row[index].trim()).filter(Boolean)),
+        origin:r.matched?'general':'unknown',reference:'',topic:''};
+      const m=matches[index];
+      if(!m)return base;
+      if(dictionaries.length>1&&m.field[0]==='status'&&!labContext&&['status','estado'].includes(normalize(r.field)))return base;
+      return applyField(base,lang,m.dict,m.field,m.origin);
+    });
+  }
+  const origins={
+    field:['Dictionary field','Campo del diccionario'],alias:['Term or synonym','Término o sinónimo'],
+    similar:['Similar header','Encabezado similar'],manual:['Selected by you','Selección manual'],
+    general:['General glossary','Glosario general'],unknown:['No reliable match','Sin coincidencia fiable']
+  };
+  const api={generate,types,applyField,origins};
   if(node)module.exports=api;
   else root.MallemDictionary=api;
 })(globalThis);
