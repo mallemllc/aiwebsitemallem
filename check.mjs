@@ -1,6 +1,7 @@
 import {readFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import './check-demos.mjs'
+import './check-invoice.mjs'
 import './check-csv.mjs'
 import {contact} from './source/content.mjs'
 import {services} from './source/services.mjs'
@@ -36,7 +37,28 @@ function validate(file,lang,item){
  const topics=solution?[item,...services[lang]]:services[lang]
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+ if(['blog','security'].includes(item?.kind)){
+   const story=item.kind!=='blog'
+   assert.equal(schema['@type'],story?'BlogPosting':'Blog')
+   assert.equal(schema.url,canonical)
+   assert.doesNotMatch(html,/noindex|nofollow|class="proof"|chatgpt\.site/)
+   assert.ok(html.includes('href="') && html.includes('#invoice-demo"'))
+   assert.ok(html.includes('datetime="2026-12-20"'))
+   if(item.kind==='security'){
+     assert.equal(html.match(/<details /g)?.length,6)
+     for(const id of ['invoice-demo','inv-request','invoice-form','inv-write','inv-access']) assert.ok(ids.includes(id))
+     assert.equal(html.match(/class="inv-copy"/g)?.length,2)
+     assert.deepEqual(JSON.parse(html.match(/id="inv-access">(.+?)<\/script>/)[1]),JSON.parse(readFileSync('source/invoice-decisions.json','utf8')))
+     assert.ok(html.includes('invoice.js')&&html.includes('invoice.css'))
+     assert.equal(html.match(/class="deny"/g)?.length,3)
+     assert.ok(ids.includes('sources'))
+     assert.ok(html.includes('value="automation"'))
+     assert.equal(schema.datePublished,'2026-12-20')
+   }
+   return html
+ }
  if(item?.kind==='gallery'){
+   assert.ok(html.includes('#invoice-demo"'))
    assert.equal(schema['@type'],'CollectionPage')
    assert.equal(schema.mainEntity.itemListElement.length,7)
    assert.equal(html.match(/index.html#demo"/g)?.length,7)
@@ -99,6 +121,8 @@ function validate(file,lang,item){
 }
 for(const lang of ['en','es']){
  const es=lang==='es',path=es?'es/':''
+ validate(new URL(path+'blog/'+(es?'politica-selinux-para-ia':'selinux-policy-for-ai')+'/index.html',root),lang,{kind:'security'})
+ validate(new URL(path+'blog/index.html',root),lang,{kind:'blog'})
  validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
  const index=validate(new URL(path+'index.html',root),lang)
  for(const item of [...services[lang],...industries[lang]]){
@@ -119,7 +143,7 @@ for(const lang of ['en','es']){
  console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,24)
+assert.equal(seen.size,28)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))

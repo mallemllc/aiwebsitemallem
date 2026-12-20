@@ -1,3 +1,5 @@
+import {security} from './source/selinux.mjs'
+import {blogPages,blogHtml} from './source/article.mjs'
 import {writeFileSync, mkdirSync, cpSync, rmSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {contact,en,es} from './source/content.mjs'
@@ -14,6 +16,7 @@ const keys=['solutions','services','demos','approach','about']
 const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
+ if(['blog','security'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
  return prefix+dir+'/'+page.slug+'/'
@@ -22,16 +25,18 @@ const urls=[]
 for (const [lang,c] of Object.entries({en,es})){
  const spanish=lang==='es', offers=services[lang], sectors=industries[lang], t=copy[lang]
  const dc=demoCopy[lang]
- const pages=[...offers,...sectors,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
+ const pages=[...offers,...sectors,...blogPages(lang),{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
+ const editorial=['blog','security'].includes(page?.kind), story=editorial&&page.kind!=='blog'
+ const focus=security[lang]
  const useCase=page?.kind==='industry', gallery=page?.kind==='gallery'
  const path=pathFor(lang,page)
  const root='../'.repeat(path.split('/').length-1)
  const assets=root+'assets/', output='dist/'+path
  const home=page?root+pathFor(lang,null)+'index.html':''
  const self=contact.site+path
- const altPath=l=>pathFor(l,gallery?page:[...services[l],...industries[l]].find(o=>o.key===page?.key))
- const title=useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?page.label+' | Mallem LLC':c.title
+ const altPath=l=>pathFor(l,gallery?page:[...services[l],...industries[l],...blogPages(l)].find(o=>o.key===page?.key))
+ const title=page?.kind==='blog'?page.label:useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?page.label+' | Mallem LLC':c.title
  const description=page?.focus? page.focus+' · Informatica IDMC, CDGC, MCC':useCase?(page.url?page.pilot:page.report):page?.description||c.description
  const linkTo=p=>root+pathFor(lang,p)+'index.html'
  const demoHub=root+pathFor(lang,{kind:'gallery'})+'index.html'
@@ -45,7 +50,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const brand=`<a class="brand" href="${home}#top" aria-label="${c.home}"><img width="48" height="38" src="${assets}mallem.svg" alt="">Mallem LLC</a>`
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
- const schema=gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
+ const schema=editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:contact.site+'assets/federal.webp',mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
  "provider":{"@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail}}:{"@context":"https://schema.org","@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail,
  "description":c.description,"logo":contact.site+"assets/mallem.svg","address":{"@type":"PostalAddress","addressLocality":"Ashburn","addressRegion":"VA","addressCountry":"US"},
  "hasOfferCatalog":{"@type":"OfferCatalog","name":c.servicesTitle,"itemListElement":offers.map(o=>({"@type":"Offer","itemOffered":{"@type":"Service","name":o.label,"description":o.description,"url":contact.site+pathFor(lang,o)}}))}}
@@ -65,13 +70,15 @@ for (const [lang,c] of Object.entries({en,es})){
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:locale" content="${spanish?'es_US':'en_US'}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${story?'article':'website'}">
 <meta property="og:url" content="${self}">
-<meta property="og:image" content="${contact.site}assets/data-stack.webp">
+<meta property="og:image" content="${contact.site}assets/${editorial?'federal':'data-stack'}.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="${assets}mallem.svg">
 <link rel="preload" href="${assets}inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assets}style.css">
+${editorial?'<link rel="stylesheet" href="'+assets+'blog.css">':''}
+${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><script defer src="${assets}demo-core.js"></script><script defer src="${assets}invoice.js"></script>`:''}
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <script src="${assets}site.js" defer></script>
 ${gallery||useCase?`<link rel="stylesheet" href="${assets}demos.css">`:''}
@@ -81,16 +88,16 @@ ${useCase?`<script src="${assets}demo-core.js" defer></script>${page.key==='life
 <a href="#main" class="skip">${c.skip}</a>
 <header><div class="shell bar">
 ${brand}
-<nav aria-label="${c.navLabel}" id="nav">${c.nav.map((n,i)=>`<a href="${keys[i]==='demos'?demoHub:home+'#'+keys[i]}">${n}</a>`).join('')}${language}</nav>
+<nav aria-label="${c.navLabel}" id="nav">${c.nav.map((n,i)=>`<a href="${keys[i]==='demos'?demoHub:home+'#'+keys[i]}">${n}</a>`).join('')}<a href="${linkTo(blogPages(lang)[0])}" ${editorial?'aria-current="page"':''}>Blog</a>${language}</nav>
 <div class="header-actions"><a class="btn contact-link" href="#contact">${c.contact}</a>
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
-${gallery?`
+${editorial?blogHtml({lang,page,linkTo,picture,server:sectors.find(o=>o.key==='federal'),automation:offers.find(o=>o.key==='automation')}):gallery?`
 <section class="gallery section"><div class="shell">
 <p class="eyebrow">${dc.gallery}</p>
 <h1>${dc.title}</h1>
-<p class="intro">${dc.about}</p>
+<p class="intro">${dc.about} <a class="study-link" href="${linkTo(blogPages(lang)[1])}#invoice-demo">${spanish?'Probar la demo de facturas con SELinux':'Try the SELinux invoice demo'}</a></p>
 <div class="demo-cards">${sectors.map(o=>`<article>
 ${picture(o)}
 <div class="demo-body"><p class="eyebrow">${o.sector}</p>
@@ -211,7 +218,7 @@ ${icon(o.icon,31)}
 `}
 <section id="contact" class="section contact"><div class="shell split">
 <div class="contact-info">
-<h2>${useCase?(page.contact||t.first):page&&!gallery?c.firstStep:c.contactTitle}</h2><p>${page&&!gallery?page.first:c.contactHelp}</p>
+<h2>${useCase?(page.contact||t.first):story?focus.handoff:page&&!gallery&&!editorial?c.firstStep:c.contactTitle}</h2><p>${story?focus.hint:page&&!gallery&&!editorial?page.first:c.contactHelp}</p>
 <div class="address">${icon('mail',20)}<a id="email-link" href="mailto:${contact.mail}">${contact.mail}</a>
 <button type="button" hidden id="copy" title="${c.copy}" aria-label="${c.copy}" data-copied="${c.copied}" data-manual="${c.manual}">${icon('copy',18)}${icon('check',18)}</button></div>
 <p class="location">${icon('location',20)}${c.address}</p>
@@ -221,7 +228,7 @@ ${icon(o.icon,31)}
 <div class="fields">
 <label>${c.name}<input name="name" required autocomplete="name" maxlength="90"></label>
 <label>${c.email}<input name="email" type="email" required autocomplete="email" maxlength="140"></label></div>
-<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key?' selected':''}>${o.label}</option>`).join('')}</select></label>
+<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||story&&o.key==='automation'?' selected':''}>${o.label}</option>`).join('')}</select></label>
 <label>${c.message}<textarea name="message" required rows="4" maxlength="900" aria-describedby="hint"></textarea></label>
 <small id="hint">${c.hint}</small>
 <div class="actions"><button type="submit" class="btn">${icon('mail',19)}${c.draft}</button>
