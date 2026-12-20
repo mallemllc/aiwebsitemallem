@@ -4,6 +4,7 @@ import './check-demos.mjs'
 import './check-invoice.mjs'
 import './check-tssa.mjs'
 import './check-rpm.mjs'
+import './check-patch.mjs'
 import './check-csv.mjs'
 import {contact} from './source/content.mjs'
 import {services} from './source/services.mjs'
@@ -39,7 +40,7 @@ function validate(file,lang,item){
  const topics=solution?[item,...services[lang]]:services[lang]
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
- if(['blog','security','tssa','rpm'].includes(item?.kind)){
+ if(['blog','security','tssa','rpm','patch'].includes(item?.kind)){
    const story=item.kind!=='blog'
    assert.equal(schema['@type'],story?'BlogPosting':'Blog')
    assert.equal(schema.url,canonical)
@@ -48,7 +49,13 @@ function validate(file,lang,item){
    if(['blog','tssa'].includes(item.kind))assert.ok(html.includes('#rollout-demo"'))
    assert.ok(html.includes('datetime="2026-12-20"'))
    if(['blog','rpm'].includes(item.kind))assert.ok(html.includes('#rpm-demo"'))
-   if(item.kind==='rpm'){
+   if(['blog','patch'].includes(item.kind))assert.ok(html.includes('#patch-demo"'))
+   if(item.kind==='patch'){
+     for(const id of ['patch-demo','patch-next','patch-reset','patch-csv','patch-scope','patch-fail','catalog','analysis','results','remediation','verification'])assert.ok(ids.includes(id))
+     for(const v of ['patch.js','patch.css','PJ_Orders_RHEL9_Review','Remediate All Servers','dnf updateinfo list updates security','uname -r'])assert.ok(html.includes(v))
+     assert.equal(schema.datePublished,'2026-12-20')
+     assert.ok(html.includes('value="automation"'))
+   }else if(item.kind==='rpm'){
      for(const id of ['rpm-demo','rpm-next','rpm-backout','rpm-reset','rpm-csv','command','spec','build','sign','deploy','recover'])assert.ok(ids.includes(id))
      for(const v of ['rpm.js','rpm.css','orders-logcheck-1.0.0-1.noarch.rpm','DJ_Orders_Logcheck','BJ_Orders_Logcheck','Mallem-RPM-Lab.zip','rpmkeys --checksig','rpmbuild -ba'])assert.ok(html.includes(v))
      assert.equal(html.match(/data-copy-rpm/g)?.length,6)
@@ -73,6 +80,7 @@ function validate(file,lang,item){
    return html
  }
  if(item?.kind==='gallery'){
+   assert.ok(html.includes('#patch-demo"'))
    assert.ok(html.includes('#rpm-demo"'))
    assert.ok(html.includes('#rollout-demo"'))
    assert.ok(html.includes('#invoice-demo"'))
@@ -141,6 +149,7 @@ for(const lang of ['en','es']){
  validate(new URL(path+'blog/'+(es?'politica-selinux-para-ia':'selinux-policy-for-ai')+'/index.html',root),lang,{kind:'security'})
  validate(new URL(path+'blog/'+(es?'bmc-tssa-despliegue-en-varios-servidores':'bmc-tssa-multi-server-deployment')+'/index.html',root),lang,{kind:'tssa'})
  validate(new URL(path+'blog/'+(es?'crear-rpm-desplegar-bmc-tssa':'build-rpm-deploy-bmc-tssa')+'/index.html',root),lang,{kind:'rpm'})
+ validate(new URL(path+'blog/'+(es?'bmc-tssa-analisis-remediacion-parches-linux':'bmc-tssa-linux-patch-analysis-remediation')+'/index.html',root),lang,{kind:'patch'})
  validate(new URL(path+'blog/index.html',root),lang,{kind:'blog'})
  validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
  const index=validate(new URL(path+'index.html',root),lang)
@@ -162,7 +171,7 @@ for(const lang of ['en','es']){
  console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,32)
+assert.equal(seen.size,34)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))
