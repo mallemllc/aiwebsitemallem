@@ -354,3 +354,11 @@ footer .lang{gap:7px}
  .industry-copy .eyebrow{font-size:.79rem}
 }
 @media(forced-colors:active){.industry-tabs button[aria-selected=true]{border-bottom:3px solid ButtonText}}
+
+nav a[aria-current]{color:var(--blue);text-decoration:underline;text-underline-offset:6px}
+@media(min-width:801px) and (max-width:1080px){
+ header .shell{width:94%}
+ header nav{gap:clamp(10px,1.35vw,15px)}
+ header nav a{font-size:.88rem}
+ header .contact-link{min-width:0;padding-inline:15px}
+}
