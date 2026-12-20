@@ -3,7 +3,8 @@ import {rpmStory} from './source/rpm.mjs'
 import {rollout} from './source/tssa.mjs'
 import {security} from './source/selinux.mjs'
 import {blogPages,blogHtml} from './source/article.mjs'
-import {writeFileSync, mkdirSync, cpSync, rmSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {readFileSync, writeFileSync, mkdirSync, cpSync, rmSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {contact,en,es} from './source/content.mjs'
 import {services} from './source/services.mjs'
@@ -15,6 +16,7 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // Generated pages and public assets are rebuilt from the source tree.
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
+const patchVersion=createHash('sha256').update(readFileSync('dist/assets/patch.js')).digest('hex').slice(0,12)
 const keys=['solutions','services','demos','approach','about']
 const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
@@ -81,7 +83,7 @@ for (const [lang,c] of Object.entries({en,es})){
 <link rel="preload" href="${assets}inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assets}style.css">
 ${editorial?'<link rel="stylesheet" href="'+assets+'blog.css">':''}
-${page?.kind==='patch'?`<link rel="stylesheet" href="${assets}patch.css"><script defer src="${assets}patch.js"></script>`:page?.kind==='rpm'?`<link rel="stylesheet" href="${assets}rpm.css"><script defer src="${assets}rpm.js"></script>`:page?.kind==='tssa'?`<link rel="stylesheet" href="${assets}tssa.css"><script defer src="${assets}tssa.js"></script>`:''}
+${page?.kind==='patch'?`<link rel="stylesheet" href="${assets}patch.css"><script defer src="${assets}patch.js?v=${patchVersion}"></script>`:page?.kind==='rpm'?`<link rel="stylesheet" href="${assets}rpm.css"><script defer src="${assets}rpm.js"></script>`:page?.kind==='tssa'?`<link rel="stylesheet" href="${assets}tssa.css"><script defer src="${assets}tssa.js"></script>`:''}
 ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><script defer src="${assets}demo-core.js"></script><script defer src="${assets}invoice.js"></script>`:''}
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <script src="${assets}site.js" defer></script>
