@@ -1,3 +1,4 @@
+import {labTime} from './source/lab-time.mjs'
 import {patching} from './source/patching.mjs'
 import {rpmStory} from './source/rpm.mjs'
 import {rollout} from './source/tssa.mjs'
@@ -16,12 +17,13 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // Generated pages and public assets are rebuilt from the source tree.
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
+const labVersion=createHash('sha256').update(readFileSync('dist/assets/lab-time.js')).update(readFileSync('dist/assets/lab-time.css')).digest('hex').slice(0,12)
 const patchVersion=createHash('sha256').update(readFileSync('dist/assets/patch.js')).digest('hex').slice(0,12)
 const keys=['solutions','services','demos','approach','about']
 const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
- if(['blog','security','tssa','rpm','patch'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
+ if(['blog','security','tssa','rpm','patch','labTime'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
  return prefix+dir+'/'+page.slug+'/'
@@ -32,8 +34,9 @@ for (const [lang,c] of Object.entries({en,es})){
  const dc=demoCopy[lang]
  const pages=[...offers,...sectors,...blogPages(lang),{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
- const editorial=['blog','security','tssa','rpm','patch'].includes(page?.kind), story=editorial&&page.kind!=='blog'
- const focus=page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
+ const editorial=['blog','security','tssa','rpm','patch','labTime'].includes(page?.kind), story=editorial&&page.kind!=='blog'
+ const labStory=page?.kind==='labTime'
+ const focus=labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
  const useCase=page?.kind==='industry', gallery=page?.kind==='gallery'
  const path=pathFor(lang,page)
  const root='../'.repeat(path.split('/').length-1)
@@ -55,7 +58,8 @@ for (const [lang,c] of Object.entries({en,es})){
  const brand=`<a class="brand" href="${home}#top" aria-label="${c.home}"><img width="48" height="38" src="${assets}mallem.svg" alt="">Mallem LLC</a>`
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
- const schema=editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:contact.site+'assets/federal.webp',mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
+ const shareImage=contact.site+'assets/'+(editorial&&!labStory?'federal':'data-stack')+'.webp'
+ const schema=editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:shareImage,mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
  "provider":{"@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail}}:{"@context":"https://schema.org","@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail,
  "description":c.description,"logo":contact.site+"assets/mallem.svg","address":{"@type":"PostalAddress","addressLocality":"Ashburn","addressRegion":"VA","addressCountry":"US"},
  "hasOfferCatalog":{"@type":"OfferCatalog","name":c.servicesTitle,"itemListElement":offers.map(o=>({"@type":"Offer","itemOffered":{"@type":"Service","name":o.label,"description":o.description,"url":contact.site+pathFor(lang,o)}}))}}
@@ -77,12 +81,13 @@ for (const [lang,c] of Object.entries({en,es})){
 <meta property="og:locale" content="${spanish?'es_US':'en_US'}">
 <meta property="og:type" content="${story?'article':'website'}">
 <meta property="og:url" content="${self}">
-<meta property="og:image" content="${contact.site}assets/${editorial?'federal':'data-stack'}.webp">
+<meta property="og:image" content="${shareImage}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="${assets}mallem.svg">
 <link rel="preload" href="${assets}inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assets}style.css">
 ${editorial?'<link rel="stylesheet" href="'+assets+'blog.css">':''}
+${labStory?`<link rel="stylesheet" href="${assets}lab-time.css?v=${labVersion}"><script defer src="${assets}lab-time.js?v=${labVersion}"></script>`:''}
 ${page?.kind==='patch'?`<link rel="stylesheet" href="${assets}patch.css"><script defer src="${assets}patch.js?v=${patchVersion}"></script>`:page?.kind==='rpm'?`<link rel="stylesheet" href="${assets}rpm.css"><script defer src="${assets}rpm.js"></script>`:page?.kind==='tssa'?`<link rel="stylesheet" href="${assets}tssa.css"><script defer src="${assets}tssa.js"></script>`:''}
 ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><script defer src="${assets}demo-core.js"></script><script defer src="${assets}invoice.js"></script>`:''}
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
@@ -99,12 +104,13 @@ ${brand}
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
-${editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),automation:offers.find(o=>o.key==='automation')}):gallery?`
+${editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
 <section class="gallery section"><div class="shell">
 <p class="eyebrow">${dc.gallery}</p>
 <h1>${dc.title}</h1>
 <p class="intro">${dc.about}</p>
-<p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='patch'))}#patch-demo">${spanish?'Analizar y aplicar parches con BMC TSSA en 12 servidores Linux':'Find and deploy patches with BMC TSSA on 12 Linux servers'}</a><br>
+<p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${spanish?'Revisar una sugerencia de IA con seis muestras de laboratorio':'Review an AI suggestion using six lab samples'}</a><br>
+<a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='patch'))}#patch-demo">${spanish?'Analizar y aplicar parches con BMC TSSA en 12 servidores Linux':'Find and deploy patches with BMC TSSA on 12 Linux servers'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='rpm'))}#rpm-demo">${spanish?'Probar el laboratorio RPM y BMC TSSA en 24 servidores':'Try the RPM and BMC TSSA lab on 24 servers'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='tssa'))}#rollout-demo">${spanish?'Probar la demo de BMC TSSA en 120 servidores':'Try the BMC TSSA demo on 120 servers'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='security'))}#invoice-demo">${spanish?'Probar la demo de facturas con SELinux':'Try the SELinux invoice demo'}</a></p>
@@ -129,6 +135,7 @@ ${page.focus?`<h2>${page.focus}</h2><p>${page.pilot}</p>
 ${picture(page)}
 </div></section>
 ${lab(page.key,lang)}
+${page.key==='life'?`<div class="shell"><p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${labTime[lang].title} ${labTime[lang].try} →</a></p></div>`:''}
 <section class="section shell split approach industry-plan" id="pilot">
 <div><h2>${page.approach||t.approach}</h2><div class="measure"><h3>${t.measure}</h3><p>${page.measure}</p></div>
 <h3>${t.delivery}</h3><a class="study-link" href="${linkTo(related)}">${related.label}</a></div>
@@ -238,7 +245,7 @@ ${icon(o.icon,31)}
 <div class="fields">
 <label>${c.name}<input name="name" required autocomplete="name" maxlength="90"></label>
 <label>${c.email}<input name="email" type="email" required autocomplete="email" maxlength="140"></label></div>
-<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||story&&o.key==='automation'?' selected':''}>${o.label}</option>`).join('')}</select></label>
+<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||story&&o.key===(labStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
 <label>${c.message}<textarea name="message" required rows="4" maxlength="900" aria-describedby="hint"></textarea></label>
 <small id="hint">${c.hint}</small>
 <div class="actions"><button type="submit" class="btn">${icon('mail',19)}${c.draft}</button>

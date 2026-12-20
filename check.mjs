@@ -5,6 +5,7 @@ import './check-invoice.mjs'
 import './check-tssa.mjs'
 import './check-rpm.mjs'
 import './check-patch.mjs'
+import './check-lab.mjs'
 import './check-csv.mjs'
 import {contact} from './source/content.mjs'
 import {services} from './source/services.mjs'
@@ -40,7 +41,7 @@ function validate(file,lang,item){
  const topics=solution?[item,...services[lang]]:services[lang]
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
- if(['blog','security','tssa','rpm','patch'].includes(item?.kind)){
+ if(['blog','security','tssa','rpm','patch','labTime'].includes(item?.kind)){
    const story=item.kind!=='blog'
    assert.equal(schema['@type'],story?'BlogPosting':'Blog')
    assert.equal(schema.url,canonical)
@@ -50,7 +51,17 @@ function validate(file,lang,item){
    assert.ok(html.includes('datetime="2026-12-20"'))
    if(['blog','rpm'].includes(item.kind))assert.ok(html.includes('#rpm-demo"'))
    if(['blog','patch'].includes(item.kind))assert.ok(html.includes('#patch-demo"'))
-   if(item.kind==='patch'){
+   if(['blog','labTime'].includes(item.kind))assert.ok(html.includes('#lab-demo"'))
+   if(item.kind==='labTime'){
+     for(const id of ['lab-demo','decision','idmc','verify','recover','lab-labels'])assert.ok(ids.includes(id))
+     for(const v of ['lab-time.js?v=','lab-time.css?v=','data-lab-time','SAMPLE_TS','Metadata Command Center','Cloud Data Governance and Catalog','Curation Center'])assert.ok(html.includes(v))
+     assert.doesNotMatch(html,/Private draft|Private review record|Borrador privado|Registro privado|Browser verification pending|Demo test status|Pruebas superadas|Unpublished/)
+     assert.equal(html.match(/https:\/\/docs\.informatica\.com/g)?.length,4)
+     assert.equal(html.match(/name="lab-term"/g)?.length,2)
+     assert.equal(schema.datePublished,'2026-12-20')
+     assert.match(html,/<option value="data" data-prompt="[^"]+" selected>/)
+     assert.ok(html.includes(lang==='es'?'83,3 %':'83.3%'))
+   }else if(item.kind==='patch'){
      for(const id of ['patch-demo','patch-next','patch-reset','patch-csv','patch-scope','patch-fail','catalog','analysis','results','remediation','verification'])assert.ok(ids.includes(id))
      for(const v of ['patch.js','patch.css','PJ_Orders_RHEL9_Review','Remediate All Servers','dnf updateinfo list updates security','uname -r'])assert.ok(html.includes(v))
      assert.equal(schema.datePublished,'2026-12-20')
@@ -80,6 +91,7 @@ function validate(file,lang,item){
    return html
  }
  if(item?.kind==='gallery'){
+   assert.ok(html.includes('#lab-demo"'))
    assert.ok(html.includes('#patch-demo"'))
    assert.ok(html.includes('#rpm-demo"'))
    assert.ok(html.includes('#rollout-demo"'))
@@ -100,6 +112,7 @@ function validate(file,lang,item){
      assert.ok(html.includes('data-kind="'+item.key+'"'))
      assert.ok(html.includes('demo-core.js')&&html.includes(item.key==='life'?'governance.js':'demo-ui.js'))
      if(item.key==='life'){
+       assert.ok(html.includes('#lab-demo"'))
        assert.ok(html.includes('governance.css'))
        for(const asset of ['gov-upload','gov-file','csv-review.js','life-sciences-sample.csv'])assert.ok(html.includes(asset),asset)
        for(const term of ['Informatica IDMC','CDGC','MCC','STUDY_SITES','SITE_ID','PRODUCT_MASTER','STUDY_REGISTRY','gov-owner']) assert.ok(html.includes(term),term)
@@ -150,6 +163,7 @@ for(const lang of ['en','es']){
  validate(new URL(path+'blog/'+(es?'bmc-tssa-despliegue-en-varios-servidores':'bmc-tssa-multi-server-deployment')+'/index.html',root),lang,{kind:'tssa'})
  validate(new URL(path+'blog/'+(es?'crear-rpm-desplegar-bmc-tssa':'build-rpm-deploy-bmc-tssa')+'/index.html',root),lang,{kind:'rpm'})
  validate(new URL(path+'blog/'+(es?'bmc-tssa-analisis-remediacion-parches-linux':'bmc-tssa-linux-patch-analysis-remediation')+'/index.html',root),lang,{kind:'patch'})
+ validate(new URL(path+'blog/'+(es?'cuando-empieza-el-tiempo-del-laboratorio':'when-does-the-lab-clock-start')+'/index.html',root),lang,{kind:'labTime'})
  validate(new URL(path+'blog/index.html',root),lang,{kind:'blog'})
  validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
  const index=validate(new URL(path+'index.html',root),lang)
@@ -171,7 +185,7 @@ for(const lang of ['en','es']){
  console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,34)
+assert.equal(seen.size,36)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))
