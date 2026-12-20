@@ -1,3 +1,4 @@
+import {toolsPages,freeHtml} from './source/free-tools.mjs'
 import {labTime} from './source/lab-time.mjs'
 import {patching} from './source/patching.mjs'
 import {rpmStory} from './source/rpm.mjs'
@@ -17,6 +18,8 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // Generated pages and public assets are rebuilt from the source tree.
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
+const ftScripts=['demo-core.js','csv-review.js','dictionary-model.js','dictionary-xlsx.js','dictionary.js']
+const ftVersion=[...ftScripts,'free-tools.css'].reduce((hash,file)=>hash.update(readFileSync('dist/assets/'+file)),createHash('sha256')).digest('hex').slice(0,12)
 const labVersion=createHash('sha256').update(readFileSync('dist/assets/lab-time.js')).update(readFileSync('dist/assets/lab-time.css')).digest('hex').slice(0,12)
 const patchVersion=createHash('sha256').update(readFileSync('dist/assets/patch.js')).digest('hex').slice(0,12)
 const keys=['solutions','services','demos','approach','about']
@@ -24,6 +27,7 @@ const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
  if(['blog','security','tssa','rpm','patch','labTime'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
+ if(['tools','dictionary'].includes(page.kind))return prefix+toolsPages(lang)[0].slug+'/'+(page.kind==='dictionary'?page.slug+'/':'')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
  return prefix+dir+'/'+page.slug+'/'
@@ -32,8 +36,10 @@ const urls=[]
 for (const [lang,c] of Object.entries({en,es})){
  const spanish=lang==='es', offers=services[lang], sectors=industries[lang], t=copy[lang]
  const dc=demoCopy[lang]
- const pages=[...offers,...sectors,...blogPages(lang),{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
+ const [hub,dictionary]=toolsPages(lang)
+ const pages=[...offers,...sectors,...blogPages(lang),hub,dictionary,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
+ const toolPage=page===hub||page===dictionary
  const editorial=['blog','security','tssa','rpm','patch','labTime'].includes(page?.kind), story=editorial&&page.kind!=='blog'
  const labStory=page?.kind==='labTime'
  const focus=labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
@@ -43,7 +49,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const assets=root+'assets/', output='dist/'+path
  const home=page?root+pathFor(lang,null)+'index.html':''
  const self=contact.site+path
- const altPath=l=>pathFor(l,gallery?page:[...services[l],...industries[l],...blogPages(l)].find(o=>o.key===page?.key))
+ const altPath=l=>pathFor(l,gallery?page:[...services[l],...industries[l],...blogPages(l),...toolsPages(l)].find(o=>o.key===page?.key))
  const title=page?.kind==='blog'?page.label:useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?page.label+' | Mallem LLC':c.title
  const description=page?.focus? page.focus+' · Informatica IDMC, CDGC, MCC':useCase?(page.url?page.pilot:page.report):page?.description||c.description
  const linkTo=p=>root+pathFor(lang,p)+'index.html'
@@ -59,7 +65,8 @@ for (const [lang,c] of Object.entries({en,es})){
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
  const shareImage=contact.site+'assets/'+(editorial&&!labStory?'federal':'data-stack')+'.webp'
- const schema=editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:shareImage,mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
+ const schema=toolPage?{"@context":"https://schema.org","@type":page===dictionary?'WebApplication':'CollectionPage',name:page.label,url:self,description,inLanguage:lang,
+ ...(page===dictionary?{applicationCategory:'BusinessApplication',operatingSystem:'Any',offers:{"@type":"Offer",price:0,priceCurrency:'USD'}}:{hasPart:{"@type":"WebApplication",name:dictionary.label,url:contact.site+pathFor(lang,dictionary)}})}:editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:shareImage,mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
  "provider":{"@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail}}:{"@context":"https://schema.org","@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail,
  "description":c.description,"logo":contact.site+"assets/mallem.svg","address":{"@type":"PostalAddress","addressLocality":"Ashburn","addressRegion":"VA","addressCountry":"US"},
  "hasOfferCatalog":{"@type":"OfferCatalog","name":c.servicesTitle,"itemListElement":offers.map(o=>({"@type":"Offer","itemOffered":{"@type":"Service","name":o.label,"description":o.description,"url":contact.site+pathFor(lang,o)}}))}}
@@ -94,17 +101,19 @@ ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><s
 <script src="${assets}site.js" defer></script>
 ${gallery||useCase?`<link rel="stylesheet" href="${assets}demos.css">`:''}
 ${useCase?`<script src="${assets}demo-core.js" defer></script>${page.key==='life'?`<link rel="stylesheet" href="${assets}governance.css"><script src="${assets}csv-review.js" defer></script><script src="${assets}governance.js" defer></script>`:`<script src="${assets}demo-ui.js" defer></script>`}`:''}
+<link rel="stylesheet" href="${assets}free-tools.css?v=${ftVersion}">
+${page===dictionary?ftScripts.map(file=>`<script defer src="${assets}${file}?v=${ftVersion}"></script>`).join(''):''}
 </head>
 <body>
 <a href="#main" class="skip">${c.skip}</a>
 <header><div class="shell bar">
 ${brand}
-<nav aria-label="${c.navLabel}" id="nav">${c.nav.map((n,i)=>`<a href="${keys[i]==='demos'?demoHub:home+'#'+keys[i]}">${n}</a>`).join('')}<a href="${linkTo(blogPages(lang)[0])}" ${editorial?'aria-current="page"':''}>Blog</a>${language}</nav>
+<nav aria-label="${c.navLabel}" id="nav">${c.nav.map((n,i)=>`<a href="${keys[i]==='demos'?demoHub:home+'#'+keys[i]}">${n}</a>`).join('')}<a href="${linkTo(hub)}" ${toolPage?'aria-current="'+(page===hub?'page':'true')+'"':''}>${hub.label}</a><a href="${linkTo(blogPages(lang)[0])}" ${editorial?'aria-current="page"':''}>Blog</a>${language}</nav>
 <div class="header-actions"><a class="btn contact-link" href="#contact">${c.contact}</a>
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
-${editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
+${toolPage?freeHtml({lang,page,hub,dictionary,linkTo,service:offers.find(o=>o.key==='data')}):editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
 <section class="gallery section"><div class="shell">
 <p class="eyebrow">${dc.gallery}</p>
 <h1>${dc.title}</h1>
@@ -207,6 +216,11 @@ ${icon(o.icon,31)}
 <h3>${o.label}</h3><p>${o.short}</p>
 <a class="study-link" href="${root}${pathFor(lang,o)}index.html">${o.link}</a>
 </article>`).join('')}</div></div></section>
+<section class="ft-promo"><div class="shell">
+<div><a href="${linkTo(hub)}" class="eyebrow">${hub.label}</a><h2>${dictionary.label}</h2>
+<p>${spanish?'Convierta un CSV en un diccionario de datos de Excel desde el navegador.':'Turn a CSV into an Excel data dictionary in your browser.'}</p></div>
+<a class="btn" href="${linkTo(dictionary)}">${spanish?'Abrir generador':'Open generator'} <span aria-hidden="true">→</span></a>
+</div></section>
 <section class="shell section solution-grid method" id="approach">
 <div>
 <p class="eyebrow">${c.method}</p>
@@ -235,7 +249,7 @@ ${icon(o.icon,31)}
 `}
 <section id="contact" class="section contact"><div class="shell split">
 <div class="contact-info">
-<h2>${useCase?(page.contact||t.first):story?focus.handoff:page&&!gallery&&!editorial?c.firstStep:c.contactTitle}</h2><p>${story?focus.hint:page&&!gallery&&!editorial?page.first:c.contactHelp}</p>
+<h2>${useCase?(page.contact||t.first):story?focus.handoff:page&&!gallery&&!editorial&&!toolPage?c.firstStep:c.contactTitle}</h2><p>${story?focus.hint:page&&!gallery&&!editorial&&!toolPage?page.first:c.contactHelp}</p>
 <div class="address">${icon('mail',20)}<a id="email-link" href="mailto:${contact.mail}">${contact.mail}</a>
 <button type="button" hidden id="copy" title="${c.copy}" aria-label="${c.copy}" data-copied="${c.copied}" data-manual="${c.manual}">${icon('copy',18)}${icon('check',18)}</button></div>
 <p class="location">${icon('location',20)}${c.address}</p>
@@ -245,7 +259,7 @@ ${icon(o.icon,31)}
 <div class="fields">
 <label>${c.name}<input name="name" required autocomplete="name" maxlength="90"></label>
 <label>${c.email}<input name="email" type="email" required autocomplete="email" maxlength="140"></label></div>
-<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||story&&o.key===(labStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
+<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||toolPage&&o.key==='data'||story&&o.key===(labStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
 <label>${c.message}<textarea name="message" required rows="4" maxlength="900" aria-describedby="hint"></textarea></label>
 <small id="hint">${c.hint}</small>
 <div class="actions"><button type="submit" class="btn">${icon('mail',19)}${c.draft}</button>

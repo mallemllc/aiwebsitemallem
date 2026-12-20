@@ -7,6 +7,7 @@ import './check-rpm.mjs'
 import './check-patch.mjs'
 import './check-lab.mjs'
 import './check-csv.mjs'
+import './check-dictionary.mjs'
 import {contact} from './source/content.mjs'
 import {services} from './source/services.mjs'
 import {industries} from './source/industries.mjs'
@@ -41,6 +42,18 @@ function validate(file,lang,item){
  const topics=solution?[item,...services[lang]]:services[lang]
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+ assert.ok(html.includes((lang==='es'?'herramientas-gratuitas':'free-tools')+'/index.html'))
+ if(['tools','dictionary'].includes(item?.kind)){
+   assert.equal(schema.url,canonical)
+   assert.match(html,/<option value="data" data-prompt="[^"]+" selected>/)
+   assert.equal(schema['@type'],item.kind==='tools'?'CollectionPage':'WebApplication')
+   if(item.kind==='dictionary'){
+     assert.equal(schema.offers.price,0)
+     for(const id of ['ft-file','ft-choose','ft-sample','ft-results','ft-save','ft-reset','ft-row'])assert.ok(ids.includes(id))
+     for(const asset of ['dictionary-model.js','dictionary-xlsx.js','dictionary.js','csv-review.js'])assert.ok(html.includes(asset+'?v='))
+   }else assert.ok(html.includes(schema.hasPart.url.replace(contact.site,'')+'index.html'))
+   return html
+ }
  if(['blog','security','tssa','rpm','patch','labTime'].includes(item?.kind)){
    const story=item.kind!=='blog'
    assert.equal(schema['@type'],story?'BlogPosting':'Blog')
@@ -159,6 +172,9 @@ function validate(file,lang,item){
 }
 for(const lang of ['en','es']){
  const es=lang==='es',path=es?'es/':''
+ const hub=path+(es?'herramientas-gratuitas/':'free-tools/')
+ validate(new URL(hub+'index.html',root),lang,{kind:'tools'})
+ validate(new URL(hub+(es?'generador-diccionario-de-datos-ia':'ai-data-dictionary-generator')+'/index.html',root),lang,{kind:'dictionary'})
  validate(new URL(path+'blog/'+(es?'politica-selinux-para-ia':'selinux-policy-for-ai')+'/index.html',root),lang,{kind:'security'})
  validate(new URL(path+'blog/'+(es?'bmc-tssa-despliegue-en-varios-servidores':'bmc-tssa-multi-server-deployment')+'/index.html',root),lang,{kind:'tssa'})
  validate(new URL(path+'blog/'+(es?'crear-rpm-desplegar-bmc-tssa':'build-rpm-deploy-bmc-tssa')+'/index.html',root),lang,{kind:'rpm'})
@@ -185,7 +201,7 @@ for(const lang of ['en','es']){
  console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,36)
+assert.equal(seen.size,40)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))
