@@ -1,3 +1,5 @@
+import {industryTools} from './source/industry-dictionaries.mjs'
+import './check-industry-dictionaries.mjs'
 import {readFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import './check-demos.mjs'
@@ -17,6 +19,10 @@ const keys=list=>list.map(o=>o.key)
 for(const group of [industries,services]) assert.deepEqual(keys(group.en),keys(group.es))
 assert.equal(new Set([...keys(industries.en),...keys(services.en)]).size,10)
 const seen=new Set()
+function alternateToolPath(lang,key){
+ const alt=lang==='es'?'en':'es'
+ return (alt==='en'?'free-tools/':'herramientas-gratuitas/')+industryTools(alt).find(x=>x.key===key).slug+'/'
+}
 function validate(file,lang,item){
  const html=read(file)
  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
@@ -43,15 +49,25 @@ function validate(file,lang,item){
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
  assert.ok(html.includes((lang==='es'?'herramientas-gratuitas':'free-tools')+'/index.html'))
- if(['tools','dictionary'].includes(item?.kind)){
+ if(['tools','dictionary','dictionaryIndex','dictionaryEntry'].includes(item?.kind)){
    assert.equal(schema.url,canonical)
    assert.match(html,/<option value="data" data-prompt="[^"]+" selected>/)
-   assert.equal(schema['@type'],item.kind==='tools'?'CollectionPage':'WebApplication')
+   assert.equal(schema['@type'],['tools','dictionaryIndex'].includes(item.kind)?'CollectionPage':'WebApplication')
    if(item.kind==='dictionary'){
      assert.equal(schema.offers.price,0)
      for(const id of ['ft-file','ft-choose','ft-sample','ft-results','ft-save','ft-reset','ft-row'])assert.ok(ids.includes(id))
      for(const asset of ['dictionary-model.js','dictionary-xlsx.js','dictionary.js','csv-review.js'])assert.ok(html.includes(asset+'?v='))
-   }else assert.ok(html.includes(schema.hasPart.url.replace(contact.site,'')+'index.html'))
+   }else if(item.kind==='dictionaryEntry'){
+     assert.equal(schema.offers.price,0)
+     for(const id of ['dd-dataset','dd-xlsx','dd-csv','dd-sample','dd-find','dd-fix','dd-value'])assert.ok(ids.includes(id))
+     assert.ok(html.includes('industry-dictionaries.js?v='))
+     assert.deepEqual(JSON.parse(html.match(/id="dd-dataset">(.+?)<\/script>/)[1]),item.sample)
+     assert.ok(html.includes('href="'+contact.site+(lang==='es'?'':'es/')+alternateToolPath(lang,item.key)+'"'))
+     if(item.sample.id==='drug-safety')assert.ok(html.includes('ICH E2B(R3)')&&html.includes('HOSPITALIZATION'))
+   }else{
+     assert.equal(schema.hasPart.length,item.kind==='tools'?2:8)
+     for(const p of schema.hasPart)assert.ok(html.includes(p.url.replace(contact.site,'')+'index.html'))
+   }
    return html
  }
  if(['blog','security','tssa','rpm','patch','labTime'].includes(item?.kind)){
@@ -174,6 +190,7 @@ for(const lang of ['en','es']){
  const es=lang==='es',path=es?'es/':''
  const hub=path+(es?'herramientas-gratuitas/':'free-tools/')
  validate(new URL(hub+'index.html',root),lang,{kind:'tools'})
+ for(const item of industryTools(lang))validate(new URL(hub+item.slug+'/index.html',root),lang,item)
  validate(new URL(hub+(es?'generador-diccionario-de-datos-ia':'ai-data-dictionary-generator')+'/index.html',root),lang,{kind:'dictionary'})
  validate(new URL(path+'blog/'+(es?'politica-selinux-para-ia':'selinux-policy-for-ai')+'/index.html',root),lang,{kind:'security'})
  validate(new URL(path+'blog/'+(es?'bmc-tssa-despliegue-en-varios-servidores':'bmc-tssa-multi-server-deployment')+'/index.html',root),lang,{kind:'tssa'})
@@ -201,7 +218,7 @@ for(const lang of ['en','es']){
  console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,40)
+assert.equal(seen.size,58)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))

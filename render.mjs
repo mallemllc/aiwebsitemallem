@@ -1,3 +1,4 @@
+import {industryTools,dictionariesHtml} from './source/industry-dictionaries.mjs'
 import {toolsPages,freeHtml} from './source/free-tools.mjs'
 import {labTime} from './source/lab-time.mjs'
 import {patching} from './source/patching.mjs'
@@ -19,7 +20,8 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
 const ftScripts=['demo-core.js','csv-review.js','dictionary-model.js','dictionary-xlsx.js','dictionary.js']
-const ftVersion=[...ftScripts,'free-tools.css'].reduce((hash,file)=>hash.update(readFileSync('dist/assets/'+file)),createHash('sha256')).digest('hex').slice(0,12)
+const exampleScripts=['demo-core.js','dictionary-model.js','dictionary-xlsx.js','industry-dictionaries.js']
+const ftVersion=[...new Set([...ftScripts,...exampleScripts,'free-tools.css','industry-dictionaries.css'])].reduce((hash,file)=>hash.update(readFileSync('dist/assets/'+file)),createHash('sha256')).digest('hex').slice(0,12)
 const labVersion=createHash('sha256').update(readFileSync('dist/assets/lab-time.js')).update(readFileSync('dist/assets/lab-time.css')).digest('hex').slice(0,12)
 const patchVersion=createHash('sha256').update(readFileSync('dist/assets/patch.js')).digest('hex').slice(0,12)
 const keys=['solutions','services','demos','approach','about']
@@ -27,7 +29,7 @@ const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
  if(['blog','security','tssa','rpm','patch','labTime'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
- if(['tools','dictionary'].includes(page.kind))return prefix+toolsPages(lang)[0].slug+'/'+(page.kind==='dictionary'?page.slug+'/':'')
+ if(['tools','dictionary','dictionaryIndex','dictionaryEntry'].includes(page.kind))return prefix+toolsPages(lang)[0].slug+'/'+(page.kind==='tools'?'':page.slug+'/')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
  return prefix+dir+'/'+page.slug+'/'
@@ -37,9 +39,12 @@ for (const [lang,c] of Object.entries({en,es})){
  const spanish=lang==='es', offers=services[lang], sectors=industries[lang], t=copy[lang]
  const dc=demoCopy[lang]
  const [hub,dictionary]=toolsPages(lang)
- const pages=[...offers,...sectors,...blogPages(lang),hub,dictionary,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
+ const collection=industryTools(lang)
+ const [dictionaryIndex,...entries]=collection
+ const pages=[...offers,...sectors,...blogPages(lang),hub,dictionary,...collection,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
- const toolPage=page===hub||page===dictionary
+ const examplePage=collection.includes(page),entryPage=page?.kind==='dictionaryEntry'
+ const toolPage=page===hub||page===dictionary||examplePage
  const editorial=['blog','security','tssa','rpm','patch','labTime'].includes(page?.kind), story=editorial&&page.kind!=='blog'
  const labStory=page?.kind==='labTime'
  const focus=labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
@@ -49,8 +54,8 @@ for (const [lang,c] of Object.entries({en,es})){
  const assets=root+'assets/', output='dist/'+path
  const home=page?root+pathFor(lang,null)+'index.html':''
  const self=contact.site+path
- const altPath=l=>pathFor(l,gallery?page:[...services[l],...industries[l],...blogPages(l),...toolsPages(l)].find(o=>o.key===page?.key))
- const title=page?.kind==='blog'?page.label:useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?page.label+' | Mallem LLC':c.title
+ const altPath=l=>pathFor(l,gallery?page:[...services[l],...industries[l],...blogPages(l),...toolsPages(l),...industryTools(l)].find(o=>o.key===page?.key))
+ const title=page?.kind==='blog'?page.label:useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?(page.title&&entryPage?page.title:page.label)+' | Mallem LLC':c.title
  const description=page?.focus? page.focus+' · Informatica IDMC, CDGC, MCC':useCase?(page.url?page.pilot:page.report):page?.description||c.description
  const linkTo=p=>root+pathFor(lang,p)+'index.html'
  const demoHub=root+pathFor(lang,{kind:'gallery'})+'index.html'
@@ -65,8 +70,10 @@ for (const [lang,c] of Object.entries({en,es})){
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
  const shareImage=contact.site+'assets/'+(editorial&&!labStory?'federal':'data-stack')+'.webp'
- const schema=toolPage?{"@context":"https://schema.org","@type":page===dictionary?'WebApplication':'CollectionPage',name:page.label,url:self,description,inLanguage:lang,
- ...(page===dictionary?{applicationCategory:'BusinessApplication',operatingSystem:'Any',offers:{"@type":"Offer",price:0,priceCurrency:'USD'}}:{hasPart:{"@type":"WebApplication",name:dictionary.label,url:contact.site+pathFor(lang,dictionary)}})}:editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:shareImage,mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
+ const toolType=o=>o===hub||o===dictionaryIndex?'CollectionPage':'WebApplication'
+ const schema=toolPage?{"@context":"https://schema.org","@type":toolType(page),name:entryPage?page.title:page.label,url:self,description,inLanguage:lang,
+ ...(page===dictionary||entryPage?{applicationCategory:'BusinessApplication',operatingSystem:'Any',offers:{"@type":"Offer",price:0,priceCurrency:'USD'}}:
+ {hasPart:(page===hub?[dictionaryIndex,dictionary]:entries).map(item=>({"@type":toolType(item),name:item.title||item.label,url:contact.site+pathFor(lang,item)}))})}:editorial?{"@context":"https://schema.org","@type":story?'BlogPosting':'Blog',headline:page.label,url:self,description,inLanguage:lang,author:{"@type":"Organization",name:'Mallem LLC',url:contact.site},...(story?{datePublished:page.date,image:shareImage,mainEntityOfPage:self}:{} )}:gallery?{"@context":"https://schema.org","@type":"CollectionPage","name":title,"url":self,description,"inLanguage":lang,"mainEntity":{"@type":"ItemList","itemListElement":sectors.map((o,i)=>({"@type":"ListItem","position":i+1,"url":contact.site+pathFor(lang,o)+"#demo","name":demos[lang][o.key].title}))}}:useCase?{"@context":"https://schema.org","@type":"WebPage","name":title,"url":self,description,"inLanguage":lang,"citation":page.url,"publisher":{"@type":"Organization","name":"Mallem LLC","url":contact.site}}:page?{"@context":"https://schema.org","@type":"Service","name":page.label,"serviceType":page.label,"url":self,description,
  "provider":{"@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail}}:{"@context":"https://schema.org","@type":"Organization","name":"Mallem LLC","url":contact.site,"email":contact.mail,
  "description":c.description,"logo":contact.site+"assets/mallem.svg","address":{"@type":"PostalAddress","addressLocality":"Ashburn","addressRegion":"VA","addressCountry":"US"},
  "hasOfferCatalog":{"@type":"OfferCatalog","name":c.servicesTitle,"itemListElement":offers.map(o=>({"@type":"Offer","itemOffered":{"@type":"Service","name":o.label,"description":o.description,"url":contact.site+pathFor(lang,o)}}))}}
@@ -102,7 +109,8 @@ ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><s
 ${gallery||useCase?`<link rel="stylesheet" href="${assets}demos.css">`:''}
 ${useCase?`<script src="${assets}demo-core.js" defer></script>${page.key==='life'?`<link rel="stylesheet" href="${assets}governance.css"><script src="${assets}csv-review.js" defer></script><script src="${assets}governance.js" defer></script>`:`<script src="${assets}demo-ui.js" defer></script>`}`:''}
 <link rel="stylesheet" href="${assets}free-tools.css?v=${ftVersion}">
-${page===dictionary?ftScripts.map(file=>`<script defer src="${assets}${file}?v=${ftVersion}"></script>`).join(''):''}
+${toolPage?`<link rel="stylesheet" href="${assets}industry-dictionaries.css?v=${ftVersion}">`:''}
+${page===dictionary||entryPage?(entryPage?exampleScripts:ftScripts).map(file=>`<script defer src="${assets}${file}?v=${ftVersion}"></script>`).join(''):''}
 </head>
 <body>
 <a href="#main" class="skip">${c.skip}</a>
@@ -113,7 +121,7 @@ ${brand}
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
-${toolPage?freeHtml({lang,page,hub,dictionary,linkTo,service:offers.find(o=>o.key==='data')}):editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
+${toolPage?(examplePage?dictionariesHtml:freeHtml)({lang,page,hub,dictionary,linkTo,collection,service:offers.find(o=>o.key==='data')}):editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
 <section class="gallery section"><div class="shell">
 <p class="eyebrow">${dc.gallery}</p>
 <h1>${dc.title}</h1>
