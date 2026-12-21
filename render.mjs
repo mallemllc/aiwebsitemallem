@@ -1,3 +1,4 @@
+import {homeHtml,homeContact} from './source/home.mjs'
 import {aboutPage,aboutHtml} from './source/about.mjs'
 import {industryTools,dictionariesHtml} from './source/industry-dictionaries.mjs'
 import {toolsPages,freeHtml} from './source/free-tools.mjs'
@@ -43,7 +44,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const [hub,dictionary]=toolsPages(lang)
  const collection=industryTools(lang)
  const [dictionaryIndex,...entries]=collection
- const company=aboutPage(lang)
+ const company=aboutPage(lang),homeIntro=homeContact(lang)
  const pages=[company,...offers,...sectors,...blogPages(lang),hub,dictionary,...collection,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
  const about=page===company
@@ -73,7 +74,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const brand=`<a class="brand" href="${home}#top" aria-label="${c.home}"><img width="48" height="38" src="${assets}mallem.svg" alt="">Mallem LLC</a>`
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
- const shareImage=contact.site+'assets/'+(about?'daybreak':editorial&&!labStory?'federal':'data-stack')+'.webp'
+ const shareImage=contact.site+'assets/'+(!page?'city-at-dawn':about?'daybreak':editorial&&!labStory?'federal':'data-stack')+'.webp'
  const toolType=o=>o===hub||o===dictionaryIndex?'CollectionPage':'WebApplication'
  const schema=about?{
    "@context":"https://schema.org","@type":"AboutPage",name:title,url:self,description,inLanguage:lang,
@@ -114,12 +115,13 @@ ${page?.kind==='patch'?`<link rel="stylesheet" href="${assets}patch.css"><script
 ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><script defer src="${assets}demo-core.js"></script><script defer src="${assets}invoice.js"></script>`:''}
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <script src="${assets}site.js" defer></script>
-${about?`<link rel="stylesheet" href="${assets}about.css"><script defer src="${assets}about.js"></script>`:''}
+${about||!page?`<link rel="stylesheet" href="${assets}about.css"><script defer src="${assets}${about?'about':'home'}.js"></script>`:''}
 ${gallery||useCase?`<link rel="stylesheet" href="${assets}demos.css">`:''}
 ${useCase?`<script src="${assets}demo-core.js" defer></script>${page.key==='life'?`<link rel="stylesheet" href="${assets}governance.css"><script src="${assets}csv-review.js" defer></script><script src="${assets}governance.js" defer></script>`:`<script src="${assets}demo-ui.js" defer></script>`}`:''}
 <link rel="stylesheet" href="${assets}free-tools.css?v=${ftVersion}">
 ${toolPage?`<link rel="stylesheet" href="${assets}industry-dictionaries.css?v=${ftVersion}">`:''}
 ${page===dictionary||entryPage?(entryPage?exampleScripts:ftScripts).map(file=>`<script defer src="${assets}${file}?v=${ftVersion}"></script>`).join(''):''}
+${!page?`<link rel="stylesheet" href="${assets}home.css">`:''}
 </head>
 <body>
 <a href="#main" class="skip">${c.skip}</a>
@@ -191,82 +193,10 @@ ${steps(page)}
 <section class="service-examples"><div class="shell">
 <h2>${t.title}</h2><div>${sectors.filter(o=>o.service===page.key).map(o=>`<a class="study-link" href="${linkTo(o)}">${o.label}</a>`).join('')}</div>
 </div>
-</section>`:`<section class="hero"><div class="shell hero-in">
-<div class="hero-copy">
-<p class="eyebrow">${c.kicker}</p>
-<h1>${c.headline[0]}<br><span>${c.headline[1]}</span></h1>
-<p class="intro">${c.intro}</p>
-<div class="actions"><a class="btn" href="#solutions">${c.primary}</a><a class="btn secondary" href="${demoHub}">${dc.gallery}</a></div>
-</div>
-<div class="art"><img src="${assets}data-stack.webp" width="1536" height="1024" alt="" fetchpriority="high"></div>
-</div></section>
-<section class="section industries" id="solutions" aria-labelledby="solution-heading"><div class="shell">
-<h2 id="solution-heading">${t.title}</h2>
-<div class="sector-switch" hidden>
-<div class="industry-tabs" role="tablist" aria-label="${t.select}">
-${sectors.map((o,i)=>`<button type="button" role="tab" id="tab-${o.key}" aria-selected="${i===0}" aria-controls="panel-${o.key}" tabindex="${i?-1:0}">${o.sector}</button>`).join('')}
-</div>
-<label class="industry-picker">${t.select}<select>${sectors.map(o=>`<option>${o.sector}</option>`).join('')}</select></label>
-</div>
-${sectors.map(o=>`
-<article class="industry-layout" id="panel-${o.key}" aria-label="${o.sector}">
-${picture(o)}
-<div class="industry-copy">
-<p class="industry-fallback eyebrow">${o.sector}</p>
-<h3>${o.title}</h3>
-${o.focus?`<h4>${o.focus}</h4><p>${o.pilot}</p><h4>${t.report}</h4>${report(o)}`:`${o.url?'':`<h4>${t.experience}</h4>`}${report(o)}
-<h4>${o.scope||t.scope}</h4>
-<p>${o.pilot}</p>`}
-<h4>${t.measure}</h4>
-<p>${o.measure}</p>
-<div class="actions"><a class="btn" href="${demoURL(o)}">${dc.cta}</a><a class="study-link" href="${linkTo(o)}${o.read?'#pilot':''}">${o.read||t.read}</a>
-<a class="study-link" href="#contact" data-case="${o.key}" data-label="${o.label}" data-prompt="${o.prompt}">${t.talk}</a></div>
-</div>
-</article>`).join('')}
-<p class="source-note">${t.note}</p>
-</div></section>
-<section class="section needs" id="services"><div class="shell">
-<h2>${c.servicesTitle}</h2><p class="service-intro">${t.serviceIntro}</p>
-<div class="needs-list">${offers.map(o=>`
-<article>
-${icon(o.icon,31)}
-<h3>${o.label}</h3><p>${o.short}</p>
-<a class="study-link" href="${root}${pathFor(lang,o)}index.html">${o.link}</a>
-</article>`).join('')}</div></div></section>
-<section class="ft-promo"><div class="shell">
-<div><a href="${linkTo(hub)}" class="eyebrow">${hub.label}</a><h2>${dictionary.label}</h2>
-<p>${spanish?'Convierta un CSV en un diccionario de datos de Excel desde el navegador.':'Turn a CSV into an Excel data dictionary in your browser.'}</p></div>
-<a class="btn" href="${linkTo(dictionary)}">${spanish?'Abrir generador':'Open generator'} <span aria-hidden="true">→</span></a>
-</div></section>
-<section class="shell section solution-grid method" id="approach">
-<div>
-<p class="eyebrow">${c.method}</p>
-<h2>${c.methodTitle}</h2>
-<p class="intro">${c.methodCopy}</p>
-<a class="study-link" href="${root}${pathFor(lang,offers.find(o=>o.key==='automation'))}index.html">${c.demoLink}</a>
-</div>
-<aside class="sample" id="example" aria-labelledby="example-heading">
-<p class="eyebrow">${c.demoLabel}</p>
-<h3 id="example-heading">${c.demoTitle}</h3>
-<p class="request">${c.demoText}</p>
-<p class="suggestion"><strong>${c.proposalLabel}</strong>${c.proposal}</p>
-<dl>${c.demoSystems.map(team=>`<div><dt>${team}</dt><dd>${c.oldAddress}</dd></div>`).join('')}</dl>
-<div class="demo-ctrl" hidden>
-<button class="btn" type="button" data-approve data-address="${c.newAddress}">${c.demoButton}</button>
-<button class="btn secondary" type="button" data-hold>${c.demoHold}</button>
-<button class="btn secondary" type="button" data-reset hidden>${c.demoReset}</button>
-</div>
-<p role="status" data-result="${c.demoDone}" data-held="${c.demoHeld}"></p>
-</aside>
-</section>
-<section id="about" class="section shell split">
-<h2>${c.about}</h2>
-<div class="bio"><p>${c.bio}</p><p><a class="study-link" href="${linkTo(company)}">${c.more} <span aria-hidden="true">→</span></a></p></div>
-</section>
-`}
+</section>`:homeHtml({lang,c,assets,linkTo,demoHub,offers,sectors,picture,report,labels:t,cta:dc.cta,company,hub,dictionary,collection})}
 <section id="contact" class="section contact"><div class="shell split">
 <div class="contact-info">
-<h2>${about?page.contact:useCase?(page.contact||t.first):story?focus.handoff:page&&!gallery&&!editorial&&!toolPage?c.firstStep:c.contactTitle}</h2><p>${about?page.hint:story?focus.hint:page&&!gallery&&!editorial&&!toolPage?page.first:c.contactHelp}</p>
+<h2>${!page?homeIntro.contact:about?page.contact:useCase?(page.contact||t.first):story?focus.handoff:page&&!gallery&&!editorial&&!toolPage?c.firstStep:c.contactTitle}</h2><p>${!page?homeIntro.hint:about?page.hint:story?focus.hint:page&&!gallery&&!editorial&&!toolPage?page.first:c.contactHelp}</p>
 <div class="address">${icon('mail',20)}<a id="email-link" href="mailto:${contact.mail}">${contact.mail}</a>
 <button type="button" hidden id="copy" title="${c.copy}" aria-label="${c.copy}" data-copied="${c.copied}" data-manual="${c.manual}">${icon('copy',18)}${icon('check',18)}</button></div>
 <p class="location">${icon('location',20)}${c.address}</p>

@@ -203,6 +203,19 @@ function validate(file,lang,item){
    assert.equal(html.match(/role="tab"/g)?.length,7)
    assert.equal(html.match(/data-case=/g)?.length,7)
    assert.equal(new Set(industries[lang].filter(o=>o.url).map(o=>o.url)).size,6)
+   for(const name of ['hm-field','hm-definitions','hm-offers','tool-title','hm-sample'])assert.ok(ids.includes(name))
+   for(const asset of ['city-at-dawn.webp','daybreak.webp','home.js','home.css','about.css'])assert.ok(html.includes('assets/'+asset))
+   const options=html.match(/<select id="hm-field" disabled>(.*?)<\/select>/)[1]
+   const fields=industryTools(lang).find(x=>x.sample?.id==='drug-safety').sample.fields
+   assert.equal(options.match(/<option/g).length,fields.length)
+   for(const row of fields){
+    assert.ok(options.includes('>'+row[0]+'</option>'))
+    for(const col of [2,4,6])assert.ok(html.includes(row[col+(lang==='es'?1:0)]))
+   }
+   assert.ok(html.includes('<option selected>case_id</option>'))
+   assert.equal(html.match(/#demo"/g)?.length,7)
+   assert.equal(html.match(/<details>/g)?.length,6)
+   assert.doesNotMatch(html.replace(/<[^>]*>/g,' '),/federal|deloitte/i)
    const aboutSection=html.match(/<section id="about"[^>]*>([\s\S]*?)<\/section>/)?.[1]
    assert.ok(aboutSection?.includes('Ashburn, Virginia'))
    assert.doesNotMatch(aboutSection,/federal/i)
@@ -210,7 +223,8 @@ function validate(file,lang,item){
      assert.ok(ids.includes('tab-'+o.key) && ids.includes('panel-'+o.key))
      if(o.url) assert.ok(html.includes('href="'+o.url+'"'))
      assert.ok(html.includes(o.measure))
-     assert.ok(html.includes('data-label="'+o.label+'"'))
+     const label=o.key==='federal'?(lang==='en'?'IT operations · Linux and DevOps':'Operaciones de TI · Linux y DevOps'):o.label
+     assert.ok(html.includes('data-label="'+label+'"'))
    }
  }
  return html
