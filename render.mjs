@@ -1,3 +1,4 @@
+import {guidePage,writeGuide} from './source/guide.mjs'
 import {homeHtml,homeContact} from './source/home.mjs'
 import {aboutPage,aboutHtml} from './source/about.mjs'
 import {industryTools,dictionariesHtml} from './source/industry-dictionaries.mjs'
@@ -38,6 +39,7 @@ const pathFor=(lang,page)=>{
  return prefix+dir+'/'+page.slug+'/'
 }
 const urls=[]
+const guideVersion=createHash('sha256').update(readFileSync('public/assets/guide.js')).update(readFileSync('public/assets/guide.css')).digest('hex').slice(0,12)
 for (const [lang,c] of Object.entries({en,es})){
  const spanish=lang==='es', offers=services[lang], sectors=industries[lang], t=copy[lang]
  const dc=demoCopy[lang]
@@ -45,6 +47,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const collection=industryTools(lang)
  const [dictionaryIndex,...entries]=collection
  const company=aboutPage(lang),homeIntro=homeContact(lang)
+ const guideDocs=[]
  const pages=[company,...offers,...sectors,...blogPages(lang),hub,dictionary,...collection,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
  const about=page===company
@@ -122,13 +125,18 @@ ${useCase?`<script src="${assets}demo-core.js" defer></script>${page.key==='life
 ${toolPage?`<link rel="stylesheet" href="${assets}industry-dictionaries.css?v=${ftVersion}">`:''}
 ${page===dictionary||entryPage?(entryPage?exampleScripts:ftScripts).map(file=>`<script defer src="${assets}${file}?v=${ftVersion}"></script>`).join(''):''}
 ${!page?`<link rel="stylesheet" href="${assets}home.css">`:''}
+<link rel="stylesheet" href="${assets}guide.css?v=${guideVersion}">
+<script defer src="${assets}guide.js?v=${guideVersion}" data-module="${assets}GUIDE_MODULE" data-page="${page?.key||'home'}"></script>
 </head>
 <body>
 <a href="#main" class="skip">${c.skip}</a>
 <header><div class="shell bar">
 ${brand}
-<nav aria-label="${c.navLabel}" id="nav">${c.nav.map((n,i)=>`<a href="${keys[i]==='demos'?demoHub:keys[i]==='about'?linkTo(company):home+'#'+keys[i]}"${about&&keys[i]==='about'?' aria-current="page"':''}>${n}</a>`).join('')}<a href="${linkTo(hub)}" ${toolPage?'aria-current="'+(page===hub?'page':'true')+'"':''}>${hub.label}</a><a href="${linkTo(blogPages(lang)[0])}" ${editorial?'aria-current="page"':''}>Blog</a>${language}</nav>
-<div class="header-actions"><a class="btn contact-link" href="#contact">${c.contact}</a>
+<nav aria-label="${c.navLabel}" id="nav">${c.nav.map((n,i)=>`<a href="${keys[i]==='demos'?demoHub:keys[i]==='about'?linkTo(company):home+'#'+keys[i]}"${about&&keys[i]==='about'?' aria-current="page"':''}>${n}</a>`).join('')}<a href="${linkTo(hub)}" ${toolPage?'aria-current="'+(page===hub?'page':'true')+'"':''}>${hub.label}</a><a href="${linkTo(blogPages(lang)[0])}" ${editorial?'aria-current="page"':''}>Blog</a><a class="guide-contact" href="#contact">${c.contact}</a>${language}</nav>
+<div class="header-actions"><div class="guide-openers" hidden>
+<button type="button" data-guide="search" aria-label="${spanish?'Buscar en el sitio':'Search site'}" title="${spanish?'Buscar (Ctrl + K)':'Search (Ctrl + K)'}" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog"></button>
+<button type="button" data-guide="ask" aria-haspopup="dialog"><span>${spanish?'Pregunte a Mallem':'Ask Mallem'}</span><span>${spanish?'IA':'Ask AI'}</span></button>
+</div><a class="btn contact-link" href="#contact">${c.contact}</a>
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
@@ -220,6 +228,7 @@ ${steps(page)}
 </body></html>`
  mkdirSync(output,{recursive:true})
  writeFileSync(output+'index.html',html+'\n')
+ guideDocs.push(guidePage({lang,page,path,description,html,demo:useCase?demos[lang][page.key]:null}))
  if(page?.previous) for(const slug of [page.slug,page.previous]){
   const alias = 'dist/'+pathFor(lang,{kind:'industry',slug})
   const target = '../../'+(spanish?'servicios/':'services/')+page.slug+'/index.html'
@@ -231,6 +240,7 @@ ${steps(page)}
  }
 
 }
+ writeGuide(lang,guideDocs)
 }
 writeFileSync('dist/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

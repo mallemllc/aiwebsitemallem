@@ -1,3 +1,4 @@
+import './check-guide.mjs'
 import {industryTools} from './source/industry-dictionaries.mjs'
 import './check-industry-dictionaries.mjs'
 import {readFileSync,existsSync} from 'node:fs'
