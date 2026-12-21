@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 360">
+ <defs><linearGradient id="b" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#101332"/><stop offset="1" stop-color="#453497"/></linearGradient><pattern id="d" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#bebafa" opacity=".16"/></pattern></defs>
+ <rect width="540" height="360" fill="url(#b)"/><rect width="540" height="360" fill="url(#d)"/>
+ <path d="M174 75H231Q254 75 254 96V161Q254 180 231 180H174M254 127H358M174 285H358" stroke="#b5a4ff" stroke-width="4" fill="none"/>
+ <circle cx="254" cy="127" r="9" fill="#fff"/>
+ <g fill="#e6e3ff"><rect x="40" y="45" rx="13" width="134" height="60"/><rect x="40" y="150" rx="13" width="134" height="60"/><rect x="40" y="255" rx="13" width="134" height="60"/></g>
+ <g fill="#9aefda"><rect x="348" y="95" rx="14" width="150" height="64"/><rect x="348" y="253" rx="14" width="150" height="64"/></g>
+ <g font-family="monospace" font-weight="bold" font-size="24" text-anchor="middle" fill="#242044"><text x="107" y="83">EV-101</text><text x="107" y="188">EV-102</text><text x="107" y="293">EV-103</text><text x="423" y="135">PV-01</text><text x="423" y="293">PV-02</text></g>
+</svg>
