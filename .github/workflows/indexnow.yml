@@ -1,0 +1,43 @@
+name: IndexNow
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: indexnow-production
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.repository == 'mallemllc/aiwebsitemallem' && github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, '[CF-Pages-Skip]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify last successful publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/indexnow.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          if [ -z "$previous" ]; then
+            previous=$(git log -1 --diff-filter=A --format=%H -- indexnow.mjs)
+            echo "BOOTSTRAP=true" >> "$GITHUB_ENV"
+          fi
+          echo "BASE_SHA=$previous" >> "$GITHUB_ENV"
+      - name: Build and check public content
+        run: |
+          npm run build
+          if [ -n "$BASE_SHA" ]; then
+            git worktree add --detach "$RUNNER_TEMP/previous" "$BASE_SHA"
+            node "$RUNNER_TEMP/previous/render.mjs"
+          fi
+      - name: Wait for the live site and notify IndexNow
+        run: node indexnow.mjs --submit
