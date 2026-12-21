@@ -49,6 +49,28 @@ function validate(file,lang,item){
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
  assert.ok(html.includes((lang==='es'?'herramientas-gratuitas':'free-tools')+'/index.html'))
+ const aboutPath=lang==='es'?'es/empresa/':'about/'
+ const companyLink=html.match(/<nav [^>]*>.*?<a href="([^"]+)"(?: aria-current="page")?>(?:About|Empresa)<\/a>/)?.[1]
+ assert.ok(companyLink,'Missing About link on '+file)
+ assert.equal(new URL(companyLink,file).href,new URL(aboutPath+'index.html',root).href)
+ if(item?.kind==='about'){
+   const other=lang==='es'?'about/':'es/empresa/'
+   assert.equal(schema['@type'],'AboutPage')
+   assert.equal(schema.url,canonical)
+   assert.equal(schema.mainEntity.name,'Mallem LLC')
+   assert.equal(schema.mainEntity.address.addressLocality,'Ashburn')
+   assert.ok(html.includes('href="'+contact.site+other+'"'))
+   assert.ok(html.includes(other+'index.html" lang='))
+   assert.ok(html.includes('aria-current="page">'+(lang==='es'?'Empresa':'About')))
+   assert.ok(html.includes('assets/daybreak.webp') && html.includes('assets/about.js'))
+   assert.ok(html.includes('#lab-demo"') && html.includes('#patch-demo"') && html.includes('href="#handoff"'))
+   assert.doesNotMatch(html,/federal/i)
+   assert.equal(html.match(/class="ab-metric"/g)?.length,3)
+   assert.ok(html.includes(lang==='es'?'Qué medir':'What to measure'))
+   for(const id of ['note-0','note-1','note-2'])assert.ok(ids.includes(id) && html.includes('aria-controls="'+id+'"'))
+   assert.equal(html.match(/aria-pressed="true"/g)?.length,1)
+   return html
+ }
  if(['tools','dictionary','dictionaryIndex','dictionaryEntry'].includes(item?.kind)){
    assert.equal(schema.url,canonical)
    assert.match(html,/<option value="data" data-prompt="[^"]+" selected>/)
@@ -181,7 +203,9 @@ function validate(file,lang,item){
    assert.equal(html.match(/role="tab"/g)?.length,7)
    assert.equal(html.match(/data-case=/g)?.length,7)
    assert.equal(new Set(industries[lang].filter(o=>o.url).map(o=>o.url)).size,6)
-   assert.ok(html.includes(lang==='en'?'federal project experience':'experiencia en el sector federal'))
+   const aboutSection=html.match(/<section id="about"[^>]*>([\s\S]*?)<\/section>/)?.[1]
+   assert.ok(aboutSection?.includes('Ashburn, Virginia'))
+   assert.doesNotMatch(aboutSection,/federal/i)
    for(const o of industries[lang]){
      assert.ok(ids.includes('tab-'+o.key) && ids.includes('panel-'+o.key))
      if(o.url) assert.ok(html.includes('href="'+o.url+'"'))
@@ -204,7 +228,9 @@ for(const lang of ['en','es']){
  validate(new URL(path+'blog/'+(es?'cuando-empieza-el-tiempo-del-laboratorio':'when-does-the-lab-clock-start')+'/index.html',root),lang,{kind:'labTime'})
  validate(new URL(path+'blog/index.html',root),lang,{kind:'blog'})
  validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
+ validate(new URL(path+(es?'empresa/':'about/')+'index.html',root),lang,{kind:'about'})
  const index=validate(new URL(path+'index.html',root),lang)
+ assert.ok(index.includes('id="about"') && index.includes((es?'empresa/':'about/')+'index.html"'))
  for(const item of [...services[lang],...industries[lang]]){
    const solution=item.kind==='industry'
    const dir=solution?(es?'soluciones/':'solutions/'):(es?'servicios/':'services/')
@@ -220,10 +246,10 @@ for(const lang of ['en','es']){
      }
    }
  }
- console.log(lang+' verified homepage, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
+ console.log(lang+' verified homepage, About, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,58)
+assert.equal(seen.size,60)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))
