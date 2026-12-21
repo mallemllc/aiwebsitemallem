@@ -31,7 +31,7 @@ export function industryTools(lang){
 const esc=str=>String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const arrow='<span aria-hidden="true">→</span>'
 const download='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 3v13M6 10l6 6 6-6"/></svg>'
-export function dictionariesHtml({lang,page,hub,dictionary,linkTo,service,collection}){
+export function dictionariesHtml({lang,page,hub,dictionary,linkTo,service,collection,posts}){
  const [index,...items]=collection
  const i=lang==='es'?1:0,t=(en,es)=>i?es:en
  const back=`<a href="${linkTo(hub)}" class="ft-back">← ${hub.label}</a>`
@@ -50,6 +50,7 @@ export function dictionariesHtml({lang,page,hub,dictionary,linkTo,service,collec
    </div></section>`
  }
  const s=page.sample,field=s.fields[s.index],isSafety=s.id==='drug-safety'
+ const guide=isSafety&&posts.find(p=>p.key==='caseCount')
  const notes=isSafety?examples.safetyNotes(i):null
  const fields=examples.entries(s,i,false)
  const grouped=items.filter(item=>item.industry===page.industry)
@@ -100,6 +101,7 @@ export function dictionariesHtml({lang,page,hub,dictionary,linkTo,service,collec
     <p id="dd-footnote"></p>
     <script type="application/json" id="dd-dataset">${JSON.stringify(s).replaceAll('<','\\u003c')}</script>
    </article>
+   ${guide?`<div class="dd-links"><a class="study-link" href="${linkTo(guide)}">${guide.label} ${arrow}</a></div>`:''}
    <div class="dd-links"><p>${t('Use this dictionary to get suggestions for your own CSV in the','Use este diccionario para obtener sugerencias para su CSV en el')} ${generator}</p> ${serviceLink}</div>
  </div></section>`
 }
