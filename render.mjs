@@ -30,11 +30,12 @@ const labVersion=createHash('sha256').update(readFileSync('dist/assets/lab-time.
 const caseVersion=createHash('sha256').update(readFileSync('dist/assets/case-count.js')).update(readFileSync('dist/assets/case-count.css')).digest('hex').slice(0,12)
 const patchVersion=createHash('sha256').update(readFileSync('dist/assets/patch.js')).digest('hex').slice(0,12)
 const keys=['solutions','services','demos','approach','about']
+const blogKinds=new Set(['en','es'].flatMap(lang=>blogPages(lang).map(p=>p.kind)))
 const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
  if(page.kind==='about')return prefix+page.slug+'/'
- if(['blog','security','tssa','rpm','patch','labTime','caseCount'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
+ if(blogKinds.has(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
  if(['tools','dictionary','dictionaryIndex','dictionaryEntry'].includes(page.kind))return prefix+toolsPages(lang)[0].slug+'/'+(page.kind==='tools'?'':page.slug+'/')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
@@ -50,12 +51,14 @@ for (const [lang,c] of Object.entries({en,es})){
  const [dictionaryIndex,...entries]=collection
  const company=aboutPage(lang),homeIntro=homeContact(lang)
  const guideDocs=[]
- const pages=[company,...offers,...sectors,...blogPages(lang),hub,dictionary,...collection,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
+ const posts=blogPages(lang)
+ const latestPost=posts.filter(p=>p.date).map(p=>p.modified||p.date).sort().at(-1)
+ const pages=[company,...offers,...sectors,...posts,hub,dictionary,...collection,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
  const about=page===company
  const examplePage=collection.includes(page),entryPage=page?.kind==='dictionaryEntry'
  const toolPage=page===hub||page===dictionary||examplePage
- const editorial=['blog','security','tssa','rpm','patch','labTime','caseCount'].includes(page?.kind), story=editorial&&page.kind!=='blog'
+ const editorial=blogKinds.has(page?.kind), story=editorial&&page.kind!=='blog'
  const labStory=page?.kind==='labTime'
  const countStory=page?.kind==='caseCount'
  const focus=countStory?caseCount[lang]:labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
@@ -76,7 +79,13 @@ for (const [lang,c] of Object.entries({en,es})){
  const steps=p=>`<div class="sector-list">${p.steps.map(([heading,body])=>`<article>${icon('check',24)}<div><h3>${heading}</h3><p>${body}</p></div></article>`).join('')}</div>`
  const related=useCase&&offers.find(o=>o.key===page.service)
  const options=useCase?[page,...offers]:offers
- urls.push(self)
+ // Use editorial dates only. Rebuilding the site does not change a page's lastmod.
+ const modified=page?.modified || (story?page.date:page?.kind==='blog'?latestPost:null)
+ if(modified && (!/^\d{4}-\d{2}-\d{2}$/.test(modified) ||
+    new Date(modified).toISOString().slice(0,10)!==modified || (story && modified<page.date))){
+   throw new Error('Invalid sitemap date for '+self)
+ }
+ urls.push({url:self,modified})
  const brand=`<a class="brand" href="${home}#top" aria-label="${c.home}"><img width="48" height="38" src="${assets}mallem.svg" alt="">Mallem LLC</a>`
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
@@ -249,6 +258,6 @@ ${steps(page)}
 }
 writeFileSync('dist/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(url=>`  <url><loc>${url}</loc></url>`).join('\n')}
+${urls.map(({url,modified})=>`  <url><loc>${url}</loc>${modified?'<lastmod>'+modified+'</lastmod>':''}</url>`).join('\n')}
 </urlset>
 `)

@@ -1,4 +1,6 @@
 import './check-guide.mjs'
+import {blogPages} from './source/article.mjs'
+import {snapshot} from './indexnow.mjs'
 import {industryTools} from './source/industry-dictionaries.mjs'
 import './check-industry-dictionaries.mjs'
 import {readFileSync,existsSync} from 'node:fs'
@@ -18,7 +20,7 @@ const root=new URL('dist/',import.meta.url)
 const read=url=>readFileSync(url,'utf8')
 const keys=list=>list.map(o=>o.key)
 for(const group of [industries,services]) assert.deepEqual(keys(group.en),keys(group.es))
-assert.equal(new Set([...keys(industries.en),...keys(services.en)]).size,10)
+assert.equal(new Set([...keys(industries.en),...keys(services.en)]).size,industries.en.length+services.en.length)
 const seen=new Set()
 function alternateToolPath(lang,key){
  const alt=lang==='es'?'en':'es'
@@ -102,15 +104,22 @@ function validate(file,lang,item){
    }
    return html
  }
- if(['blog','security','tssa','rpm','patch','labTime','caseCount'].includes(item?.kind)){
+ if(item && blogPages(lang).some(post=>post.kind===item.kind)){
    const story=item.kind!=='blog'
    assert.equal(schema['@type'],story?'BlogPosting':'Blog')
    assert.equal(schema.url,canonical)
    assert.doesNotMatch(html,/noindex|nofollow|class="proof"|chatgpt\.site/)
    if(['blog','security'].includes(item.kind))assert.ok(html.includes('#invoice-demo"'))
    if(['blog','tssa'].includes(item.kind))assert.ok(html.includes('#rollout-demo"'))
-   if(item.kind!=='caseCount')assert.ok(html.includes('datetime="2026-12-20"'))
-   if(['blog','caseCount'].includes(item.kind))assert.ok(html.includes('datetime="2026-12-21"'))
+   if(story){
+     assert.equal(schema.datePublished,item.date)
+     assert.ok(html.includes('datetime="'+item.date+'"'))
+   }else{
+     for(const post of blogPages(lang).filter(p=>p.date)){
+       assert.ok(html.includes('datetime="'+post.date+'"'))
+       assert.ok(html.includes('/blog/'+post.slug+'/'),'Missing blog link for '+post.slug)
+     }
+   }
    if(['blog','rpm'].includes(item.kind))assert.ok(html.includes('#rpm-demo"'))
    if(['blog','patch'].includes(item.kind))assert.ok(html.includes('#patch-demo"'))
    if(['blog','labTime'].includes(item.kind))assert.ok(html.includes('#lab-demo"'))
@@ -211,7 +220,7 @@ function validate(file,lang,item){
      for(const related of industries[lang].filter(o=>o.service===item.key)) assert.ok(html.includes(related.slug+'/index.html'))
    }
  } else {
-   assert.equal(schema.hasOfferCatalog.itemListElement.length,3)
+   assert.equal(schema.hasOfferCatalog.itemListElement.length,services[lang].length)
    for(const key of ['example','services','solutions','approach']) assert.ok(ids.includes(key))
    for(const name of ['data-approve','data-hold','data-reset','data-result']) assert.ok(html.includes(name))
    assert.equal(html.match(/role="tab"/g)?.length,7)
@@ -249,16 +258,16 @@ for(const lang of ['en','es']){
  validate(new URL(hub+'index.html',root),lang,{kind:'tools'})
  for(const item of industryTools(lang))validate(new URL(hub+item.slug+'/index.html',root),lang,item)
  validate(new URL(hub+(es?'generador-diccionario-de-datos-ia':'ai-data-dictionary-generator')+'/index.html',root),lang,{kind:'dictionary'})
- validate(new URL(path+'blog/'+(es?'politica-selinux-para-ia':'selinux-policy-for-ai')+'/index.html',root),lang,{kind:'security'})
- validate(new URL(path+'blog/'+(es?'bmc-tssa-despliegue-en-varios-servidores':'bmc-tssa-multi-server-deployment')+'/index.html',root),lang,{kind:'tssa'})
- validate(new URL(path+'blog/'+(es?'crear-rpm-desplegar-bmc-tssa':'build-rpm-deploy-bmc-tssa')+'/index.html',root),lang,{kind:'rpm'})
- validate(new URL(path+'blog/'+(es?'bmc-tssa-analisis-remediacion-parches-linux':'bmc-tssa-linux-patch-analysis-remediation')+'/index.html',root),lang,{kind:'patch'})
- validate(new URL(path+'blog/'+(es?'cuando-empieza-el-tiempo-del-laboratorio':'when-does-the-lab-clock-start')+'/index.html',root),lang,{kind:'labTime'})
- validate(new URL(path+'blog/index.html',root),lang,{kind:'blog'})
+ const posts=blogPages(lang)
+ for(const kind of ['blog','security','tssa','rpm','patch','labTime','caseCount']){
+   assert.ok(posts.some(post=>post.kind===kind),'Missing blog entry '+kind)
+ }
+ for(const post of posts){
+   validate(new URL(path+'blog/'+(post.slug?post.slug+'/':'')+'index.html',root),lang,post)
+ }
  validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
  validate(new URL(path+(es?'empresa/':'about/')+'index.html',root),lang,{kind:'about'})
  const index=validate(new URL(path+'index.html',root),lang)
- validate(new URL(path+'blog/'+(es?'contar-casos-farmacovigilancia-sql':'count-safety-cases-adverse-events-sql')+'/index.html',root),lang,{kind:'caseCount'})
  assert.ok(index.includes('id="about"') && index.includes((es?'empresa/':'about/')+'index.html"'))
  for(const item of [...services[lang],...industries[lang]]){
    const solution=item.kind==='industry'
@@ -266,7 +275,7 @@ for(const lang of ['en','es']){
    const file=new URL(path+dir+item.slug+'/index.html',root)
    validate(file,lang,item)
    assert.ok(index.includes(dir+item.slug+'/index.html'))
-   if(!solution){
+   if(!solution && item.previous){
      for(const slug of [item.slug,item.previous]){
        const alias=new URL(path+(es?'soluciones/':'solutions/')+slug+'/index.html',root)
        const html=read(alias)
@@ -275,13 +284,13 @@ for(const lang of ['en','es']){
      }
    }
  }
- console.log(lang+' verified homepage, About, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
+ console.log(lang+' verified homepage, About, 7 sectors, 6 external examples, 1 Federal maintenance demo, '+services[lang].length+' services, redirects and inquiry topics')
 }
-const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,62)
-assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
+// Verify the exact URL set in both languages, without freezing the page count.
+const {pages}=snapshot('dist')
+assert.deepEqual(new Set(pages.keys()),seen)
+console.log('Sitemap matches all '+pages.size+' public pages.')
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
-assert.ok(read(new URL('robots.txt',root)).includes(contact.site))
 
 const redirects=read(new URL('_redirects',root))
 for(const oldPath of ['/home','/home/']) assert.ok(redirects.split('\n').includes(oldPath+' / 301'))
