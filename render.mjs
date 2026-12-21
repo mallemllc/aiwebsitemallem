@@ -3,6 +3,7 @@ import {homeHtml,homeContact} from './source/home.mjs'
 import {aboutPage,aboutHtml} from './source/about.mjs'
 import {industryTools,dictionariesHtml} from './source/industry-dictionaries.mjs'
 import {toolsPages,freeHtml} from './source/free-tools.mjs'
+import {caseCount} from './source/case-count.mjs'
 import {labTime} from './source/lab-time.mjs'
 import {patching} from './source/patching.mjs'
 import {rpmStory} from './source/rpm.mjs'
@@ -26,13 +27,14 @@ const ftScripts=['demo-core.js','csv-review.js','dictionary-model.js','dictionar
 const exampleScripts=['demo-core.js','dictionary-model.js','dictionary-xlsx.js','industry-dictionaries.js']
 const ftVersion=[...new Set([...ftScripts,...exampleScripts,'free-tools.css','industry-dictionaries.css'])].reduce((hash,file)=>hash.update(readFileSync('dist/assets/'+file)),createHash('sha256')).digest('hex').slice(0,12)
 const labVersion=createHash('sha256').update(readFileSync('dist/assets/lab-time.js')).update(readFileSync('dist/assets/lab-time.css')).digest('hex').slice(0,12)
+const caseVersion=createHash('sha256').update(readFileSync('dist/assets/case-count.js')).update(readFileSync('dist/assets/case-count.css')).digest('hex').slice(0,12)
 const patchVersion=createHash('sha256').update(readFileSync('dist/assets/patch.js')).digest('hex').slice(0,12)
 const keys=['solutions','services','demos','approach','about']
 const pathFor=(lang,page)=>{
  const prefix=lang==='es'?'es/':''
  if(!page) return prefix
  if(page.kind==='about')return prefix+page.slug+'/'
- if(['blog','security','tssa','rpm','patch','labTime'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
+ if(['blog','security','tssa','rpm','patch','labTime','caseCount'].includes(page.kind))return prefix+'blog/'+(page.slug?page.slug+'/':'')
  if(['tools','dictionary','dictionaryIndex','dictionaryEntry'].includes(page.kind))return prefix+toolsPages(lang)[0].slug+'/'+(page.kind==='tools'?'':page.slug+'/')
  if(page.kind==='gallery')return prefix+'demos/'
  const dir=page.kind==='industry'?(lang==='es'?'soluciones':'solutions'):(lang==='es'?'servicios':'services')
@@ -53,9 +55,10 @@ for (const [lang,c] of Object.entries({en,es})){
  const about=page===company
  const examplePage=collection.includes(page),entryPage=page?.kind==='dictionaryEntry'
  const toolPage=page===hub||page===dictionary||examplePage
- const editorial=['blog','security','tssa','rpm','patch','labTime'].includes(page?.kind), story=editorial&&page.kind!=='blog'
+ const editorial=['blog','security','tssa','rpm','patch','labTime','caseCount'].includes(page?.kind), story=editorial&&page.kind!=='blog'
  const labStory=page?.kind==='labTime'
- const focus=labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
+ const countStory=page?.kind==='caseCount'
+ const focus=countStory?caseCount[lang]:labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
  const useCase=page?.kind==='industry', gallery=page?.kind==='gallery'
  const path=pathFor(lang,page)
  const root='../'.repeat(path.split('/').length-1)
@@ -65,7 +68,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const altPath=l=>pathFor(l,gallery?page:[aboutPage(l),...services[l],...industries[l],...blogPages(l),...toolsPages(l),...industryTools(l)].find(o=>o.key===page?.key))
  const title=page?.kind==='blog'?page.label:useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?(page.title&&entryPage?page.title:page.label)+' | Mallem LLC':c.title
  const description=page?.focus? page.focus+' · Informatica IDMC, CDGC, MCC':useCase?(page.url?page.pilot:page.report):page?.description||c.description
- const linkTo=p=>root+pathFor(lang,p)+'index.html'
+ const linkTo=p=>root+pathFor(lang,p)+(p?.kind==='caseCount'||countStory?'':'index.html')
  const demoHub=root+pathFor(lang,{kind:'gallery'})+'index.html'
  const demoURL=o=>linkTo(o)+'#demo'
  const picture=o=>o.photo?`<div class="industry-photo single-photo" aria-hidden="true"><img alt="" src="${assets}${o.photo}" loading="${useCase?'eager':'lazy'}" width="1536" height="1024"></div>`:`<div class="industry-photo image-${o.image}" aria-hidden="true"><img alt="" src="${assets}industries.webp" loading="${useCase?'eager':'lazy'}" width="1536" height="1024"></div>`
@@ -77,7 +80,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const brand=`<a class="brand" href="${home}#top" aria-label="${c.home}"><img width="48" height="38" src="${assets}mallem.svg" alt="">Mallem LLC</a>`
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
- const shareImage=contact.site+'assets/'+(!page?'city-at-dawn':about?'daybreak':editorial&&!labStory?'federal':'data-stack')+'.webp'
+ const shareImage=contact.site+'assets/'+(!page?'city-at-dawn':about?'daybreak':editorial&&!labStory&&!countStory?'federal':'data-stack')+'.webp'
  const toolType=o=>o===hub||o===dictionaryIndex?'CollectionPage':'WebApplication'
  const schema=about?{
    "@context":"https://schema.org","@type":"AboutPage",name:title,url:self,description,inLanguage:lang,
@@ -113,6 +116,7 @@ for (const [lang,c] of Object.entries({en,es})){
 <link rel="preload" href="${assets}inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assets}style.css">
 ${editorial?'<link rel="stylesheet" href="'+assets+'blog.css">':''}
+${countStory?`<link rel="stylesheet" href="${assets}case-count.css?v=${caseVersion}"><script defer src="${assets}case-count.js?v=${caseVersion}"></script>`:''}
 ${labStory?`<link rel="stylesheet" href="${assets}lab-time.css?v=${labVersion}"><script defer src="${assets}lab-time.js?v=${labVersion}"></script>`:''}
 ${page?.kind==='patch'?`<link rel="stylesheet" href="${assets}patch.css"><script defer src="${assets}patch.js?v=${patchVersion}"></script>`:page?.kind==='rpm'?`<link rel="stylesheet" href="${assets}rpm.css"><script defer src="${assets}rpm.js"></script>`:page?.kind==='tssa'?`<link rel="stylesheet" href="${assets}tssa.css"><script defer src="${assets}tssa.js"></script>`:''}
 ${page?.kind==='security'?`<link rel="stylesheet" href="${assets}invoice.css"><script defer src="${assets}demo-core.js"></script><script defer src="${assets}invoice.js"></script>`:''}
@@ -140,12 +144,13 @@ ${brand}
 <button class="menu-button" type="button" aria-label="${c.menu}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}${icon('close')}</button></div>
 </div></header>
 <main id="main">
-${about?aboutHtml({page,assets,linkTo,demoHub,posts:blogPages(lang),offers}):toolPage?(examplePage?dictionariesHtml:freeHtml)({lang,page,hub,dictionary,linkTo,collection,service:offers.find(o=>o.key==='data')}):editorial?blogHtml({lang,page,linkTo,assets,picture,server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
+${about?aboutHtml({page,assets,linkTo,demoHub,posts:blogPages(lang),offers}):toolPage?(examplePage?dictionariesHtml:freeHtml)({lang,page,hub,dictionary,linkTo,collection,posts:blogPages(lang),service:offers.find(o=>o.key==='data')}):editorial?blogHtml({lang,page,linkTo,assets,picture,dictionary,safety:entries.find(o=>o.sample.id==='drug-safety'),server:sectors.find(o=>o.key==='federal'),life:sectors.find(o=>o.key==='life'),dataService:offers.find(o=>o.key==='data'),automation:offers.find(o=>o.key==='automation')}):gallery?`
 <section class="gallery section"><div class="shell">
 <p class="eyebrow">${dc.gallery}</p>
 <h1>${dc.title}</h1>
 <p class="intro">${dc.about}</p>
-<p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${spanish?'Revisar una sugerencia de IA con seis muestras de laboratorio':'Review an AI suggestion using six lab samples'}</a><br>
+<p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='caseCount'))}#case-demo">${caseCount[lang].jump}</a><br>
+<a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${spanish?'Revisar una sugerencia de IA con seis muestras de laboratorio':'Review an AI suggestion using six lab samples'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='patch'))}#patch-demo">${spanish?'Analizar y aplicar parches con BMC TSSA en 12 servidores Linux':'Find and deploy patches with BMC TSSA on 12 Linux servers'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='rpm'))}#rpm-demo">${spanish?'Probar el laboratorio RPM y BMC TSSA en 24 servidores':'Try the RPM and BMC TSSA lab on 24 servers'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='tssa'))}#rollout-demo">${spanish?'Probar la demo de BMC TSSA en 120 servidores':'Try the BMC TSSA demo on 120 servers'}</a><br>
@@ -171,7 +176,7 @@ ${page.focus?`<h2>${page.focus}</h2><p>${page.pilot}</p>
 ${picture(page)}
 </div></section>
 ${lab(page.key,lang)}
-${page.key==='life'?`<div class="shell"><p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${labTime[lang].title} ${labTime[lang].try} →</a></p></div>`:''}
+${page.key==='life'?`<div class="shell"><p class="intro"><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='caseCount'))}">${caseCount[lang].title} →</a><br><a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${labTime[lang].title} ${labTime[lang].try} →</a></p></div>`:''}
 <section class="section shell split approach industry-plan" id="pilot">
 <div><h2>${page.approach||t.approach}</h2><div class="measure"><h3>${t.measure}</h3><p>${page.measure}</p></div>
 <h3>${t.delivery}</h3><a class="study-link" href="${linkTo(related)}">${related.label}</a></div>
@@ -214,7 +219,7 @@ ${steps(page)}
 <div class="fields">
 <label>${c.name}<input name="name" required autocomplete="name" maxlength="90"></label>
 <label>${c.email}<input name="email" type="email" required autocomplete="email" maxlength="140"></label></div>
-<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||toolPage&&o.key==='data'||story&&o.key===(labStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
+<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||toolPage&&o.key==='data'||story&&o.key===(labStory||countStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
 <label>${c.message}<textarea name="message" required rows="4" maxlength="900" aria-describedby="hint"></textarea></label>
 <small id="hint">${c.hint}</small>
 <div class="actions"><button type="submit" class="btn">${icon('mail',19)}${c.draft}</button>

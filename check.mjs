@@ -31,6 +31,7 @@ function validate(file,lang,item){
  for(const [,ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
    if(/^(https:|mailto:)/.test(ref)) continue
    const target=new URL(ref,file)
+   if(target.pathname.endsWith('/'))target.pathname+='index.html'
    assert.ok(existsSync(target),'Missing file '+target)
    if(target.hash) assert.ok(read(target).includes(' id="'+target.hash.slice(1)+'"'),'Broken anchor '+target)
  }
@@ -49,11 +50,11 @@ function validate(file,lang,item){
  const topics=solution?[item,...services[lang]]:services[lang]
  assert.deepEqual([...html.slice(html.indexOf('<form id="inquiry"')).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),keys(topics))
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
- assert.ok(html.includes((lang==='es'?'herramientas-gratuitas':'free-tools')+'/index.html'))
+ assert.ok(html.includes((lang==='es'?'herramientas-gratuitas':'free-tools')+(item?.kind==='caseCount'?'/"':'/index.html')))
  const aboutPath=lang==='es'?'es/empresa/':'about/'
  const companyLink=html.match(/<nav [^>]*>.*?<a href="([^"]+)"(?: aria-current="page")?>(?:About|Empresa)<\/a>/)?.[1]
  assert.ok(companyLink,'Missing About link on '+file)
- assert.equal(new URL(companyLink,file).href,new URL(aboutPath+'index.html',root).href)
+ assert.equal(new URL(companyLink,file).href,new URL(aboutPath+(item?.kind==='caseCount'?'':'index.html'),root).href)
  if(item?.kind==='about'){
    const other=lang==='es'?'about/':'es/empresa/'
    assert.equal(schema['@type'],'AboutPage')
@@ -91,25 +92,36 @@ function validate(file,lang,item){
      assert.ok(html.includes('?dictionary='+item.sample.id+'"'))
      assert.deepEqual(JSON.parse(html.match(/id="dd-dataset">(.+?)<\/script>/)[1]),item.sample)
      assert.ok(html.includes('href="'+contact.site+(lang==='es'?'':'es/')+alternateToolPath(lang,item.key)+'"'))
-     if(item.sample.id==='drug-safety')assert.ok(html.includes('ICH E2B(R3)')&&html.includes('HOSPITALIZATION'))
+     if(item.sample.id==='drug-safety'){
+       assert.ok(html.includes('ICH E2B(R3)')&&html.includes('HOSPITALIZATION'))
+       assert.ok(html.includes(lang==='es'?'contar-casos-farmacovigilancia-sql/':'count-safety-cases-adverse-events-sql/'))
+     }
    }else{
      assert.equal(schema.hasPart.length,item.kind==='tools'?2:8)
      for(const p of schema.hasPart)assert.ok(html.includes(p.url.replace(contact.site,'')+'index.html'))
    }
    return html
  }
- if(['blog','security','tssa','rpm','patch','labTime'].includes(item?.kind)){
+ if(['blog','security','tssa','rpm','patch','labTime','caseCount'].includes(item?.kind)){
    const story=item.kind!=='blog'
    assert.equal(schema['@type'],story?'BlogPosting':'Blog')
    assert.equal(schema.url,canonical)
    assert.doesNotMatch(html,/noindex|nofollow|class="proof"|chatgpt\.site/)
    if(['blog','security'].includes(item.kind))assert.ok(html.includes('#invoice-demo"'))
    if(['blog','tssa'].includes(item.kind))assert.ok(html.includes('#rollout-demo"'))
-   assert.ok(html.includes('datetime="2026-12-20"'))
+   if(item.kind!=='caseCount')assert.ok(html.includes('datetime="2026-12-20"'))
+   if(['blog','caseCount'].includes(item.kind))assert.ok(html.includes('datetime="2026-12-21"'))
    if(['blog','rpm'].includes(item.kind))assert.ok(html.includes('#rpm-demo"'))
    if(['blog','patch'].includes(item.kind))assert.ok(html.includes('#patch-demo"'))
    if(['blog','labTime'].includes(item.kind))assert.ok(html.includes('#lab-demo"'))
-   if(item.kind==='labTime'){
+   if(['blog','caseCount'].includes(item.kind))assert.ok(html.includes('#case-demo"'))
+   if(item.kind==='caseCount'){
+     for(const id of ['case-demo','count-sql','verify','recover','sources'])assert.ok(ids.includes(id))
+     for(const text of ['case-count.css?v=','case-count.js?v=','COUNT(DISTINCT case_id)','?dictionary=drug-safety','ICH E2B(R3)','postgresql.org/docs/'])assert.ok(html.includes(text))
+     assert.equal(schema.datePublished,'2026-12-21')
+     assert.match(html,/<option value="data" data-prompt="[^"]+" selected>/)
+     assert.equal(html.match(/data-scenario=/g)?.length,3)
+   }else if(item.kind==='labTime'){
      for(const id of ['lab-demo','decision','idmc','verify','recover','lab-labels'])assert.ok(ids.includes(id))
      for(const v of ['lab-time.js?v=','lab-time.css?v=','data-lab-time','SAMPLE_TS','Metadata Command Center','Cloud Data Governance and Catalog','Curation Center'])assert.ok(html.includes(v))
      assert.doesNotMatch(html,/Private draft|Private review record|Borrador privado|Registro privado|Browser verification pending|Demo test status|Pruebas superadas|Unpublished/)
@@ -148,6 +160,7 @@ function validate(file,lang,item){
    return html
  }
  if(item?.kind==='gallery'){
+   assert.ok(html.includes('#case-demo"'))
    assert.ok(html.includes('#lab-demo"'))
    assert.ok(html.includes('#patch-demo"'))
    assert.ok(html.includes('#rpm-demo"'))
@@ -245,6 +258,7 @@ for(const lang of ['en','es']){
  validate(new URL(path+'demos/index.html',root),lang,{kind:'gallery'})
  validate(new URL(path+(es?'empresa/':'about/')+'index.html',root),lang,{kind:'about'})
  const index=validate(new URL(path+'index.html',root),lang)
+ validate(new URL(path+'blog/'+(es?'contar-casos-farmacovigilancia-sql':'count-safety-cases-adverse-events-sql')+'/index.html',root),lang,{kind:'caseCount'})
  assert.ok(index.includes('id="about"') && index.includes((es?'empresa/':'about/')+'index.html"'))
  for(const item of [...services[lang],...industries[lang]]){
    const solution=item.kind==='industry'
@@ -264,7 +278,7 @@ for(const lang of ['en','es']){
  console.log(lang+' verified homepage, About, 7 sectors, 6 external examples, 1 Federal maintenance demo, 3 services, 6 redirects and inquiry topics')
 }
 const sitemap=read(new URL('sitemap.xml',root))
-assert.equal(seen.size,60)
+assert.equal(seen.size,62)
 assert.deepEqual(new Set([...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map(m=>m[1])),seen)
 for(const file of ['check.html','tablet.html']) assert.ok(!existsSync(new URL(file,root)))
 assert.ok(read(new URL('robots.txt',root)).includes(contact.site))

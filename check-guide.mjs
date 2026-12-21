@@ -46,6 +46,13 @@ for(const lang of ['en','es']){
   }
  }
  assert.equal(fields,64)
+ const countQuery=es?'¿Cómo contar casos de farmacovigilancia con SQL?':'How do I count safety cases in SQL?'
+ assert.equal(search(countQuery)[0].key,'caseCount')
+ const countReply=ask(countQuery)
+ assert.equal(countReply.key,'caseCount')
+ assert(countReply.text.includes('COUNT(DISTINCT case_id)'),countReply.text)
+ checkLinks(countReply.links)
+
  for(const q of es?['¿Qué hace Mallem?','¿Qué servicios ofrecen?']:['What does Mallem LLC do?','What can you do for me?','Which services does Mallem provide?']){
   assert.equal(ask(q).links.length,3,q)
   assert.ok(search(q)[0].path.endsWith('#services'))
