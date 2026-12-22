@@ -85,7 +85,19 @@ const styles=`.origin-story{--ink:#0d2943;--blue:#1456b6;--teal:#006a60;--line:#
 .origin-story tr{padding:10px 0;border-bottom:1px solid var(--line)}
 .origin-story td:before{content:attr(data-col) " · ";font-size:13px;font-weight:500;color:#415f73}
 .origin-story .lab .eyebrow{font-size:12px}
-.origin-story .cta{padding:19px}}`
+.origin-story .cta{padding:19px}}
+@media (max-width: 375px) {
+  .origin-story .choices button {
+    font-size: clamp(20px, 6.4vw, 24px);
+    white-space: nowrap;
+  }
+  .origin-story .block { padding-inline: 10px; }
+  .origin-story .block code { font-size: clamp(13px, 3.85vw, 14px); }
+}
+@media (min-width: 681px) {
+  .origin-story .score { display: flex; flex-direction: column; }
+  .origin-story .score b { margin-top: auto; }
+}`
 const script=`(()=>{
 'use strict';
 const $=id=>document.getElementById(id);
