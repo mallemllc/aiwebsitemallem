@@ -3,8 +3,8 @@
 const get=id=>document.getElementById(id);
 const lang=document.documentElement.lang;
 const id=n=>get('pqc-'+n);
-const alternate=document.querySelector('#nav a[hreflang]');
-const otherPath=alternate?.getAttribute('href');
+const languages=['#nav','footer'].map(area=>document.querySelector(area+' a[hreflang]'))
+  .filter(Boolean).map(link=>[link,link.getAttribute('href').split('#')[0].replace(/index\.html$/, '')]);
 const keys=['hybrid','classic','clear','trust','unknown'];
 const initial=['hybrid','classic','clear',false];
 const plans={reset:initial,unknown:['hybrid','unknown','unknown',false],trust:['hybrid','hybrid','trust',false],target:['hybrid','hybrid','hybrid',true]};
@@ -43,25 +43,25 @@ function render(){
   if(!allowed)state[3]=false;
   const x=assess(state);
   const w=strings[lang];
-    for(let i=0;i<3;i++){
-      id('hop'+i).value=state[i];
-      id('route'+i).dataset.tone=color[state[i]];
-      id('note'+i).textContent=w.labels[state[i]];
-    }
-    id('mtls').disabled=!allowed;
-    id('mtls').checked=state[3];
-    id('howmany').textContent=x.hybrid+' / 3';
-    id('verified').textContent=x.verified+' / 3';
-    id('caller').textContent=allowed?(x.mutual?w.yes:w.no):w.na;
-    id('finding').textContent=w.titles[x.problem];
-    id('explain').textContent=(x.problem==='ready'?'':w.names[x.next]+'. ')+w.why[x.problem];
-    id('advice').dataset.tone=x.problem==='ready'?'good':x.problem==='mutual'?'warn':color[x.problem];
-    id('nextstep').textContent=(x.problem==='ready'?w.final:w.action[x.next])+' ↓';
-    id('nextstep').href='#pqc-'+(x.problem==='ready'?'proof':['f5','web','pod'][x.next]);
+  for(let i=0;i<3;i++){
+    id('hop'+i).value=state[i];
+    id('route'+i).dataset.tone=color[state[i]];
+    id('note'+i).textContent=w.labels[state[i]];
+  }
+  id('mtls').disabled=!allowed;
+  id('mtls').checked=state[3];
+  id('howmany').textContent=x.hybrid+' / 3';
+  id('verified').textContent=x.verified+' / 3';
+  id('caller').textContent=allowed?(x.mutual?w.yes:w.no):w.na;
+  id('finding').textContent=w.titles[x.problem];
+  id('explain').textContent=(x.problem==='ready'?'':w.names[x.next]+'. ')+w.why[x.problem];
+  id('advice').dataset.tone=x.problem==='ready'?'good':x.problem==='mutual'?'warn':color[x.problem];
+  id('nextstep').textContent=(x.problem==='ready'?w.final:w.action[x.next])+' ↓';
+  id('nextstep').href='#pqc-'+(x.problem==='ready'?'proof':['f5','web','pod'][x.next]);
   // Keep the fictional choices across language changes without storing visitor data.
-  if (alternate && otherPath) {
-    const bits=state.slice(0,3).map(k=>keys.indexOf(k)).join('')+Number(state[3]);
-    alternate.setAttribute('href', otherPath+(bits==='0120'?'':'#pqc-demo-'+bits));
+  const bits=state.slice(0,3).map(k=>keys.indexOf(k)).join('')+Number(state[3]);
+  for(const [link,path] of languages){
+    link.setAttribute('href',path+(bits==='0120'?'':'#pqc-demo-'+bits));
   }
 }
 for(let i=0;i<3;i++)id('hop'+i).onchange=e=>{state[i]=e.target.value;render()};
