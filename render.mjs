@@ -54,6 +54,9 @@ for (const [lang,c] of Object.entries({en,es})){
  const company=aboutPage(lang),homeIntro=homeContact(lang)
  const guideDocs=[]
  const posts=blogPages(lang)
+ const originPost=posts.find(p=>p.kind==='cloudflareOrigin')
+ const originScript=originPost?'cloudflare-origin-'+createHash('sha256').update(originPost.script).digest('hex').slice(0,12)+'.js':''
+ if(originPost)writeFileSync('dist/assets/'+originScript,originPost.script)
  const latestPost=posts.filter(p=>p.date).map(p=>p.modified||p.date).sort().at(-1)
  const pages=[company,...offers,...sectors,...posts,hub,dictionary,...collection,{kind:'gallery',key:'gallery',label:dc.gallery,description:dc.about}]
  for (const page of [null,...pages]){
@@ -64,7 +67,8 @@ for (const [lang,c] of Object.entries({en,es})){
  const labStory=page?.kind==='labTime'
  const countStory=page?.kind==='caseCount'
  const pqcStory=page?.kind==='pqc'
- const focus=pqcStory?pqc[lang]:countStory?caseCount[lang]:labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
+ const originStory=page?.kind==='cloudflareOrigin'
+ const focus=originStory?page:pqcStory?pqc[lang]:countStory?caseCount[lang]:labStory?labTime[lang]:page?.kind==='patch'?patching[lang]:page?.kind==='rpm'?rpmStory[lang]:page?.kind==='tssa'?rollout[lang]:security[lang]
  const useCase=page?.kind==='industry', gallery=page?.kind==='gallery'
  const path=pathFor(lang,page)
  const root='../'.repeat(path.split('/').length-1)
@@ -74,7 +78,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const altPath=l=>pathFor(l,gallery?page:[aboutPage(l),...services[l],...industries[l],...blogPages(l),...toolsPages(l),...industryTools(l)].find(o=>o.key===page?.key))
  const title=page?.kind==='blog'?page.label:useCase?page.sector+' | '+page.topic+' | Mallem LLC':page?(page.title&&entryPage?page.title:page.label)+' | Mallem LLC':c.title
  const description=page?.focus? page.focus+' · Informatica IDMC, CDGC, MCC':useCase?(page.url?page.pilot:page.report):page?.description||c.description
- const linkTo=p=>root+pathFor(lang,p)+(p?.kind==='pqc'||p?.kind==='caseCount'||countStory?'':'index.html')
+ const linkTo=p=>root+pathFor(lang,p)+(p?.kind==='cloudflareOrigin'||p?.kind==='pqc'||p?.kind==='caseCount'||countStory?'':'index.html')
  const demoHub=root+pathFor(lang,{kind:'gallery'})+'index.html'
  const demoURL=o=>linkTo(o)+'#demo'
  const picture=o=>o.photo?`<div class="industry-photo single-photo" aria-hidden="true"><img alt="" src="${assets}${o.photo}" loading="${useCase?'eager':'lazy'}" width="1536" height="1024"></div>`:`<div class="industry-photo image-${o.image}" aria-hidden="true"><img alt="" src="${assets}industries.webp" loading="${useCase?'eager':'lazy'}" width="1536" height="1024"></div>`
@@ -92,7 +96,7 @@ for (const [lang,c] of Object.entries({en,es})){
  const brand=`<a class="brand" href="${home}#top" aria-label="${c.home}"><img width="48" height="38" src="${assets}mallem.svg" alt="">Mallem LLC</a>`
  const alt=spanish?'en':'es'
  const language=`<a href="${root}${altPath(alt)}index.html" lang="${alt}" hreflang="${alt}" class="lang">${icon('web',17)}${c.langLink}</a>`
- const shareImage=contact.site+'assets/'+(!page?'city-at-dawn':about?'daybreak':editorial&&!labStory&&!countStory&&!pqcStory?'federal':'data-stack')+'.webp'
+ const shareImage=contact.site+'assets/'+(!page?'city-at-dawn':about?'daybreak':editorial&&!labStory&&!countStory&&!pqcStory&&!originStory?'federal':'data-stack')+'.webp'
  const toolType=o=>o===hub||o===dictionaryIndex?'CollectionPage':'WebApplication'
  const schema=about?{
    "@context":"https://schema.org","@type":"AboutPage",name:title,url:self,description,inLanguage:lang,
@@ -142,6 +146,7 @@ ${useCase?`<script src="${assets}demo-core.js" defer></script>${page.key==='life
 ${toolPage?`<link rel="stylesheet" href="${assets}industry-dictionaries.css?v=${ftVersion}">`:''}
 ${page===dictionary||entryPage?(entryPage?exampleScripts:ftScripts).map(file=>`<script defer src="${assets}${file}?v=${ftVersion}"></script>`).join(''):''}
 ${!page?`<link rel="stylesheet" href="${assets}home.css">`:''}
+${originStory?`<style>${page.styles}</style><script defer src="${assets}${originScript}"></script>`:''}
 <link rel="stylesheet" href="${assets}guide.css?v=${guideVersion}">
 <script defer src="${assets}guide.js?v=${guideVersion}" data-module="${assets}GUIDE_MODULE" data-page="${page?.key||'home'}"></script>
 </head>
@@ -163,6 +168,7 @@ ${about?aboutHtml({page,assets,linkTo,demoHub,posts:blogPages(lang),offers}):too
 <h1>${dc.title}</h1>
 <p class="intro">${dc.about}</p>
 <p class="intro"><a class="study-link" href="${linkTo(posts.find(o=>o.key==='pqc'))}#pqc-demo">${spanish?'Probar TLS poscuántico entre F5, NGINX y Kubernetes':'Test post-quantum TLS across F5, NGINX and Kubernetes'}</a><br>
+${originPost?`<a class="study-link" href="${linkTo(originPost)}#origin-demo">${originPost.jump}</a><br>`:''}
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='caseCount'))}#case-demo">${caseCount[lang].jump}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='labTime'))}#lab-demo">${spanish?'Revisar una sugerencia de IA con seis muestras de laboratorio':'Review an AI suggestion using six lab samples'}</a><br>
 <a class="study-link" href="${linkTo(blogPages(lang).find(o=>o.key==='patch'))}#patch-demo">${spanish?'Analizar y aplicar parches con BMC TSSA en 12 servidores Linux':'Find and deploy patches with BMC TSSA on 12 Linux servers'}</a><br>
@@ -233,7 +239,7 @@ ${steps(page)}
 <div class="fields">
 <label>${c.name}<input name="name" required autocomplete="name" maxlength="90"></label>
 <label>${c.email}<input name="email" type="email" required autocomplete="email" maxlength="140"></label></div>
-<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||toolPage&&o.key==='data'||story&&o.key===(pqcStory?'integration':labStory||countStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
+<label>${c.need}<select name="topic"><option value="">${c.other}</option>${options.map(o=>`<option value="${o.key}" data-prompt="${o.prompt}"${page?.key===o.key||toolPage&&o.key==='data'||story&&o.key===((pqcStory||originStory)?'integration':labStory||countStory?'data':'automation')?' selected':''}>${o.label}</option>`).join('')}</select></label>
 <label>${c.message}<textarea name="message" required rows="4" maxlength="900" aria-describedby="hint"></textarea></label>
 <small id="hint">${c.hint}</small>
 <div class="actions"><button type="submit" class="btn">${icon('mail',19)}${c.draft}</button>
