@@ -23,6 +23,7 @@ const questions={
  tssa:'TSSA|BMC TSSA|BMC TSSA rollout|build a BLPackage|BLPackage|TrueSight server automation|BL package|master batch job|component templates|deploy to multiple servers|despliegue en varios servidores|automatización BMC|trabajo por lotes',
  rpm:'rpm packaging|rpmbuild|build a linux package|deploy an rpm on multiple machines|spec file|crear un paquete rpm|empaquetado de linux',
  patch:'patch remediation|linux patching|patches|parches de Linux|parches Linux|missing patches|BMC patch analysis|Linux patching demo|linux updates|install security patches|análisis de parches|parches faltantes|aplicar parches con TSSA',
+ pqc:'PQC|post quantum cryptography|post quantum TLS|F5 BIG-IP WAF|Kubernetes TLS|NGINX mTLS|OpenSSL ML-KEM|X25519MLKEM768|hybrid key exchange|PQC demo|criptografía poscuántica|TLS poscuántico|intercambio híbrido de claves|simulador de PQC',
  caseCount:'count safety cases|count adverse events|pharmacovigilance SQL|count distinct|contar casos de farmacovigilancia|contar acontecimientos adversos|eventos adversos SQL',
  labTime:'lab receipt time|which timestamp starts the clock|sample collection vs received|lab metadata mapping|tiempo de recepción|inicio del plazo|hora de recogida',
  tools:'free tools|what is free|herramientas gratuitas|recursos gratis',
@@ -37,7 +38,7 @@ const questions={
  'dictionary-freight':'shipment delivery dictionary|track shipments|shipment tracking|tracking shipments|delivery dates|entrega de envíos|fechas de entrega',
  'dictionary-federal':'patch verification dictionary|patch evidence fields|verificación de parches|diccionario de evidencias'
 }
-const labs={security:'invoice-demo',tssa:'rollout-demo',rpm:'rpm-demo',patch:'patch-demo',labTime:'lab-demo',caseCount:'case-demo',home:'example'}
+const labs={pqc:'pqc-demo',security:'invoice-demo',tssa:'rollout-demo',rpm:'rpm-demo',patch:'patch-demo',labTime:'lab-demo',caseCount:'case-demo',home:'example'}
 const plain=s=>s.replace(/<[^>]*>/g,' ').replace(/&(?:amp|nbsp|quot|lt|gt|#39|#x27);/g,e=>({'&amp;':'&','&nbsp;':' ','&quot;':'"','&lt;':'<','&gt;':'>','&#39;':"'",'&#x27;':"'"}[e])).replace(/\s+/g,' ').replace(/ ([,.?])/g,'$1').trim()
 export function guidePage({lang,page:p,path,description,html,demo}){
  const es=lang==='es',pick=(en,sp)=>es?sp:en

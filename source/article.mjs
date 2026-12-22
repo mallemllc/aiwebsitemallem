@@ -1,3 +1,4 @@
+import {pqc,pqcPage} from './pqc.mjs'
 import {caseCount,casePage} from './case-count.mjs'
 import {labTime} from './lab-time.mjs'
 import {labPage} from './lab-page.mjs'
@@ -25,28 +26,31 @@ export function blogPages(lang){
   {kind:'rpm',label:rpmStory[lang].title,key:'rpm',description:rpmStory[lang].deck,slug:rpmStory[lang].slug,date:posted},
   {kind:'patch',label:patching[lang].title,key:'patch',description:patching[lang].deck,slug:patching[lang].slug,date:posted},
   {kind:'labTime',label:labTime[lang].title,key:'labTime',description:labTime[lang].deck,slug:labTime[lang].slug,date:posted},
+  {kind:'pqc',key:'pqc',label:pqc[lang].title,description:pqc[lang].deck,slug:pqc[lang].slug,date:'2026-12-21'},
   {kind:'caseCount',key:'caseCount',label:caseCount[lang].title,description:caseCount[lang].deck,slug:caseCount[lang].slug,date:casesPosted}
  ]
 }
-export function blogHtml({lang,page,linkTo,assets,picture,server,automation,life,dataService,dictionary,safety}){
- const c=labels[lang], a=security[lang], [index,first,bmc,rpm,patch,receipt,counts]=blogPages(lang), es=lang==='es'
+export function blogHtml({lang,page,linkTo,assets,picture,server,automation,life,integration,dataService,dictionary,safety}){
+ const c=labels[lang], a=security[lang], [index,first,bmc,rpm,patch,receipt,quantum,counts]=blogPages(lang), es=lang==='es'
  const category=o=>`<p class="article-category">${o.topic} <span>/</span> ${o.category}</p>`
  const byline=o=>{
-  const countsArticle=o===caseCount[lang]
-  const date=countsArticle?(es?'21 de diciembre de 2026':'December 21, 2026'):c.date
-  return `<p class="article-info"><span>${c.author}</span><time datetime="${countsArticle?casesPosted:posted}">${date}</time><span>${o.time}</span></p>`
+  const december21=o===caseCount[lang]||o===pqc[lang]
+  const date=december21?(es?'21 de diciembre de 2026':'December 21, 2026'):c.date
+  return `<p class="article-info"><span>${c.author}</span><time datetime="${december21?casesPosted:posted}">${date}</time><span>${o.time}</span></p>`
  }
  const feature=(item,copy,media,anchor,jump)=>`<article>${picture(media)}<div>${category(copy)}<h2><a href="${linkTo(item)}">${copy.title}</a></h2>
   <p>${copy.deck}</p>${byline(copy)}<a class="btn" href="${linkTo(item)}">${c.read}</a>
   <a class="inv-jump inv-index" href="${linkTo(item)}#${anchor}">${jump} ↓</a></div></article>`
  if(page.kind==='blog')return `<section class="shell blog-home">
   <h1>${c.title}</h1>
+  ${feature(quantum,pqc[lang],{photo:'pqc-route.svg'},'pqc-demo',pqc[lang].jump)}
   ${feature(counts,caseCount[lang],{photo:'case-count.svg'},'case-demo',caseCount[lang].jump)}
   ${feature(receipt,labTime[lang],life,'lab-demo',labTime[lang].try)}
   ${feature(patch,patching[lang],{photo:'patch-grid.svg'},'patch-demo',patching[lang].jump)}
   ${feature(rpm,rpmStory[lang],{photo:'rpm-package.svg'},'rpm-demo',rpmStory[lang].jump)}
   ${feature(bmc,rollout[lang],server,'rollout-demo',rollout[lang].jump)}
   ${feature(first,a,{photo:'data-stack.webp'},'invoice-demo',demoLabel(lang))}</section>`
+ if(page.kind==='pqc')return pqcPage({lang,linkTo,index,category,byline,integration})
  if(page.kind==='caseCount')return casePage({lang,linkTo,index,category,byline,dataService,dictionary,safety})
  if(page.kind==='labTime')return labPage({lang,index,linkTo,life,dataService})
  if(page.kind==='patch')return patchPage({lang,index,linkTo,category,byline,automation,all:c.all,rpm})
