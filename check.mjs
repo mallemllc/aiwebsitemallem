@@ -1,3 +1,4 @@
+import './check-pqc.mjs'
 import './check-guide.mjs'
 import {blogPages} from './source/article.mjs'
 import {snapshot} from './indexnow.mjs'
@@ -124,7 +125,13 @@ function validate(file,lang,item){
    if(['blog','patch'].includes(item.kind))assert.ok(html.includes('#patch-demo"'))
    if(['blog','labTime'].includes(item.kind))assert.ok(html.includes('#lab-demo"'))
    if(['blog','caseCount'].includes(item.kind))assert.ok(html.includes('#case-demo"'))
-   if(item.kind==='caseCount'){
+   if(['blog','pqc'].includes(item.kind))assert.ok(html.includes('#pqc-demo"'))
+   if(item.kind==='pqc'){
+     for(const id of ['pqc-demo','pqc-lab','pqc-hop0','pqc-hop1','pqc-hop2','pqc-mtls','pqc-reset','pqc-proof','pqc-sources'])assert.ok(ids.includes(id))
+     for(const part of ['pqc.css?v=','pqc.js?v=','proxy_ssl_verify on;','X25519MLKEM768','ssl_verify_client on;','targetPort: 8443','rfc10024.html'])assert.ok(html.includes(part))
+     assert.match(html,/<option value="integration" data-prompt="[^"]+" selected>/)
+     assert.doesNotMatch(html,/Private draft|Private editorial note|Borrador|Nota editorial privada/)
+   }else if(item.kind==='caseCount'){
      for(const id of ['case-demo','count-sql','verify','recover','sources'])assert.ok(ids.includes(id))
      for(const text of ['case-count.css?v=','case-count.js?v=','COUNT(DISTINCT case_id)','?dictionary=drug-safety','ICH E2B(R3)','postgresql.org/docs/'])assert.ok(html.includes(text))
      assert.equal(schema.datePublished,'2026-12-21')
@@ -169,6 +176,7 @@ function validate(file,lang,item){
    return html
  }
  if(item?.kind==='gallery'){
+   assert.ok(html.includes('#pqc-demo"'))
    assert.ok(html.includes('#case-demo"'))
    assert.ok(html.includes('#lab-demo"'))
    assert.ok(html.includes('#patch-demo"'))
@@ -259,7 +267,7 @@ for(const lang of ['en','es']){
  for(const item of industryTools(lang))validate(new URL(hub+item.slug+'/index.html',root),lang,item)
  validate(new URL(hub+(es?'generador-diccionario-de-datos-ia':'ai-data-dictionary-generator')+'/index.html',root),lang,{kind:'dictionary'})
  const posts=blogPages(lang)
- for(const kind of ['blog','security','tssa','rpm','patch','labTime','caseCount']){
+ for(const kind of ['blog','security','tssa','rpm','patch','labTime','caseCount','pqc']){
    assert.ok(posts.some(post=>post.kind===kind),'Missing blog entry '+kind)
  }
  for(const post of posts){
